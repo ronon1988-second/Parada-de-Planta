@@ -100,6 +100,8 @@ export function Equipo({
           equipo: equipo.clave,
           estado: 'OK',
           accion: 'Ninguna',
+          observacion: '',
+          codigoRepuesto: '',
           repuesto: '',
           cantidad: null,
           horas: null,
@@ -125,6 +127,8 @@ export function Equipo({
           equipo: equipo.clave,
           estado: 'OK',
           accion: 'Ninguna',
+          observacion: '',
+          codigoRepuesto: '',
           repuesto: '',
           cantidad: null,
           horas: null,
@@ -201,9 +205,15 @@ export function Equipo({
                 onClick={() => setPuntoIdAbierto(p.id)}
               >
                 <b>{p.etiqueta}</b>
-                {c && c.repuesto ? (
+                {c && c.observacion ? <small>{c.observacion}</small> : null}
+                {c && (c.codigoRepuesto || c.repuesto) ? (
                   <small>
-                    {c.repuesto}
+                    {[
+                      c.codigoRepuesto ? `Cód. ${c.codigoRepuesto}` : '',
+                      c.repuesto || '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                     {c.cantidad !== null && c.cantidad !== undefined
                       ? ` x${c.cantidad}`
                       : ''}
@@ -231,15 +241,33 @@ export function Equipo({
 
       {!esSoloLectura ? (
         <div className="bar">
-          <button
-            type="button"
-            className="btn pri"
-            style={{ margin: 0 }}
-            disabled={faltantes === 0}
-            onClick={() => void marcarFaltantesOk()}
-          >
-            Marcar lo que falta como OK ({faltantes})
-          </button>
+          {faltantes > 0 ? (
+            <button
+              type="button"
+              className="btn pri"
+              style={{ margin: 0 }}
+              onClick={() => void marcarFaltantesOk()}
+            >
+              Marcar lo que falta como OK ({faltantes})
+            </button>
+          ) : (
+            <>
+              <p className="bar-ok">
+                Equipo completo ({s.revisados} de {s.total})
+              </p>
+              <div
+                className="acts"
+                style={{ maxWidth: '528px', margin: '0 auto' }}
+              >
+                <a className="btn" style={{ margin: 0 }} href={rutaVolver}>
+                  Volver a equipos
+                </a>
+                <a className="btn pri" style={{ margin: 0 }} href="#/resumen">
+                  Ir al resumen
+                </a>
+              </div>
+            </>
+          )}
         </div>
       ) : null}
 

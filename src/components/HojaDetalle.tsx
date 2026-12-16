@@ -36,9 +36,10 @@ export function HojaDetalle({
   const [borrador, setBorrador] = useState<{
     estado: EstadoPunto | '';
     accion: AccionPunto | '';
+    observacion: string;
+    codigoRepuesto: string;
     repuesto: string;
     cantidad: string;
-    horas: string;
     pendiente: boolean;
     detalle: string;
   }>(() =>
@@ -46,16 +47,13 @@ export function HojaDetalle({
       ? {
           estado: registroActual.estado || '',
           accion: registroActual.accion || '',
+          observacion: registroActual.observacion || '',
+          codigoRepuesto: registroActual.codigoRepuesto || '',
           repuesto: registroActual.repuesto || '',
           cantidad:
             registroActual.cantidad !== null &&
             registroActual.cantidad !== undefined
               ? String(registroActual.cantidad)
-              : '',
-          horas:
-            registroActual.horas !== null &&
-            registroActual.horas !== undefined
-              ? String(registroActual.horas)
               : '',
           pendiente: Boolean(registroActual.pendiente),
           detalle: registroActual.detalle || '',
@@ -63,9 +61,10 @@ export function HojaDetalle({
       : {
           estado: '',
           accion: '',
+          observacion: '',
+          codigoRepuesto: '',
           repuesto: '',
           cantidad: '',
-          horas: '',
           pendiente: false,
           detalle: '',
         }
@@ -81,10 +80,7 @@ export function HojaDetalle({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onCerrar]);
 
-  const mostrarAccion = Boolean(borrador.estado && borrador.estado !== 'OK');
-  const mostrarRepuesto =
-    mostrarAccion &&
-    (borrador.accion === 'Reparado' || borrador.accion === 'Cambiado');
+  const mostrarNovedad = Boolean(borrador.estado && borrador.estado !== 'OK');
 
   function elegirEstado(estado: EstadoPunto) {
     if (soloLectura) return;
@@ -112,8 +108,7 @@ export function HojaDetalle({
       borrador.estado === 'OK' || !borrador.accion
         ? 'Ninguna'
         : borrador.accion;
-    const llevaRepuesto =
-      accionFinal === 'Reparado' || accionFinal === 'Cambiado';
+    const conNovedad = borrador.estado !== 'OK';
 
     setGuardando(true);
     setError('');
@@ -122,9 +117,11 @@ export function HojaDetalle({
         equipo: equipo.clave,
         estado: borrador.estado,
         accion: accionFinal,
-        repuesto: llevaRepuesto ? borrador.repuesto : '',
-        cantidad: llevaRepuesto ? borrador.cantidad : '',
-        horas: borrador.estado !== 'OK' ? borrador.horas : '',
+        observacion: conNovedad ? borrador.observacion : '',
+        codigoRepuesto: conNovedad ? borrador.codigoRepuesto : '',
+        repuesto: conNovedad ? borrador.repuesto : '',
+        cantidad: conNovedad ? borrador.cantidad : '',
+        horas: null,
         pendiente: borrador.pendiente,
         detalle: borrador.pendiente ? borrador.detalle : '',
       });
@@ -201,7 +198,7 @@ export function HojaDetalle({
           ))}
         </div>
 
-        {mostrarAccion ? (
+        {mostrarNovedad ? (
           <>
             <h3>Qué se hizo</h3>
             <div className="seg">
@@ -217,22 +214,34 @@ export function HojaDetalle({
                 </button>
               ))}
             </div>
-          </>
-        ) : null}
 
-        {mostrarRepuesto ? (
-          <>
-            <h3>Repuesto</h3>
+            <h3>Descripción del trabajo o hallazgo</h3>
+            <textarea
+              className="obs"
+              disabled={soloLectura}
+              maxLength={500}
+              placeholder="Qué se encontró o qué se hizo (opcional)"
+              value={borrador.observacion}
+              onChange={(ev) =>
+                setBorrador((prev) => ({
+                  ...prev,
+                  observacion: ev.target.value,
+                }))
+              }
+            />
+
+            <h3>Repuesto (opcional)</h3>
             <div className="two">
               <input
                 type="text"
                 disabled={soloLectura}
-                placeholder="Código o descripción"
-                value={borrador.repuesto}
+                maxLength={60}
+                placeholder="Código de repuesto"
+                value={borrador.codigoRepuesto}
                 onChange={(ev) =>
                   setBorrador((prev) => ({
                     ...prev,
-                    repuesto: ev.target.value,
+                    codigoRepuesto: ev.target.value,
                   }))
                 }
               />
@@ -250,20 +259,17 @@ export function HojaDetalle({
                 }
               />
             </div>
-          </>
-        ) : null}
-
-        {mostrarAccion ? (
-          <>
-            <h3>Tiempo</h3>
             <input
               type="text"
               disabled={soloLectura}
-              inputMode="decimal"
-              placeholder="Horas dedicadas (opcional)"
-              value={borrador.horas}
+              maxLength={200}
+              placeholder="Descripción del repuesto (opcional)"
+              value={borrador.repuesto}
               onChange={(ev) =>
-                setBorrador((prev) => ({ ...prev, horas: ev.target.value }))
+                setBorrador((prev) => ({
+                  ...prev,
+                  repuesto: ev.target.value,
+                }))
               }
             />
           </>

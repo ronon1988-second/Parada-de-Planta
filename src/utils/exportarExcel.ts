@@ -43,17 +43,27 @@ export function exportarResumenExcel({
       'Componente',
       'Estado',
       'Acción',
+      'Descripción',
+      'Cód. repuesto',
       'Repuesto',
       'Cant.',
       'Pendiente',
       'Detalle pendiente',
       'Hora',
       'Operario',
-      'Horas',
     ],
   ];
   const pendientes: (string | number)[][] = [
-    ['ID', 'Equipo', 'Componente', 'Detalle pendiente', 'Repuesto'],
+    [
+      'ID',
+      'Equipo',
+      'Componente',
+      'Descripción',
+      'Detalle pendiente',
+      'Cód. repuesto',
+      'Repuesto',
+      'Cant.',
+    ],
   ];
 
   for (const eq of equipos) {
@@ -83,13 +93,14 @@ export function exportarResumenExcel({
         p.etiqueta,
         c ? c.estado : 'Sin revisar',
         c ? c.accion : '',
+        c ? c.observacion || '' : '',
+        c ? c.codigoRepuesto || '' : '',
         c ? c.repuesto : '',
         c && c.cantidad !== null && c.cantidad !== undefined ? c.cantidad : '',
         c ? (c.pendiente ? 'Sí' : 'No') : '',
         c ? c.detalle : '',
         c ? fechaDesdeRegistro(c.actualizadoEn) : '',
         c ? c.nombre || '' : '',
-        c && c.horas !== null && c.horas !== undefined ? c.horas : '',
       ]);
 
       if (c && c.pendiente) {
@@ -97,8 +108,11 @@ export function exportarResumenExcel({
           p.id,
           eq.nombre,
           p.etiqueta,
+          c.observacion || '',
           c.detalle || '',
+          c.codigoRepuesto || '',
           c.repuesto || '',
+          c.cantidad !== null && c.cantidad !== undefined ? c.cantidad : '',
         ]);
       }
     }
@@ -110,9 +124,9 @@ export function exportarResumenExcel({
     [
       'Detalle',
       detalle,
-      [13, 6, 11, 10, 28, 32, 14, 12, 26, 7, 10, 34, 20, 20, 8],
+      [13, 6, 11, 10, 28, 32, 14, 12, 34, 16, 26, 7, 10, 34, 20, 20],
     ],
-    ['Pendientes', pendientes, [13, 28, 32, 36, 24]],
+    ['Pendientes', pendientes, [13, 28, 32, 34, 34, 16, 24, 7]],
   ];
 
   for (const [nombre, filas, anchos] of hojas) {

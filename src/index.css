@@ -101,7 +101,8 @@ button {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 3px solid var(--act);
   outline-offset: 2px;
 }
@@ -330,6 +331,15 @@ textarea {
   background: var(--surf);
   padding: 10px;
   font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace;
+}
+textarea.obs {
+  height: auto;
+  min-height: 82px;
+  margin-top: 8px;
+  border: 2px solid var(--line);
+  padding: 10px 12px;
+  font: inherit;
+  resize: vertical;
 }
 .ov {
   position: fixed;
@@ -586,6 +596,35 @@ select {
   color: #566069;
   font-size: 13px;
   margin-top: 4px;
+}
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+.filtros button {
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surf);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.filtros button.on {
+  border-color: var(--act);
+  background: var(--warnbg);
+  color: var(--ink);
+}
+.bar-ok {
+  max-width: 528px;
+  margin: 0 auto 6px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ok);
 }
 
 @media print {

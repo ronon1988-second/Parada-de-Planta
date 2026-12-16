@@ -66,6 +66,8 @@ export interface Registro {
   equipo: string;
   estado: EstadoPunto;
   accion: AccionPunto;
+  observacion?: string;
+  codigoRepuesto?: string;
   repuesto: string;
   cantidad: number | null;
   horas?: number | null;
@@ -80,6 +82,8 @@ export interface RegistroInput {
   equipo: string;
   estado: EstadoPunto;
   accion: AccionPunto;
+  observacion?: string;
+  codigoRepuesto?: string;
   repuesto: string;
   cantidad: string | number | null;
   horas?: string | number | null;

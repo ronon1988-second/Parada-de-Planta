@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BarraProgreso } from '../components/BarraProgreso';
 import {
   agruparPuntosPorEquipo,
@@ -7,6 +8,8 @@ import {
   formatearSap,
 } from '../data/maestra';
 import type { Equipo, Parada, Punto, Registro, Usuario } from '../types';
+
+type FiltroEquipo = 'todos' | 'faltantes' | 'novedades';
 
 export function Inicio({
   usuario,
@@ -23,6 +26,8 @@ export function Inicio({
   cargandoMaestra: boolean;
   registros: Record<string, Registro>;
 }) {
+  const [filtro, setFiltro] = useState<FiltroEquipo>('todos');
+
   if (cargandoMaestra) {
     return (
       <>
@@ -75,6 +80,28 @@ export function Inicio({
     if (registros[p.id]) totalRevisados++;
   }
 
+  const equiposConStats = equipos.map((eq) => {
+    const pts = filtrarPuntosParaVista(
+      puntosPorEquipo[eq.clave] || [],
+      registros
+    );
+    const s = calcularEstadisticasEquipo(pts, registros);
+    return { eq, pts, s };
+  });
+
+  const cantFaltantes = equiposConStats.filter(
+    ({ s }) => s.revisados < s.total
+  ).length;
+  const cantNovedades = equiposConStats.filter(
+    ({ s }) => s.novedades > 0 || s.pendientes > 0
+  ).length;
+
+  const equiposFiltrados = equiposConStats.filter(({ s }) => {
+    if (filtro === 'faltantes') return s.revisados < s.total;
+    if (filtro === 'novedades') return s.novedades > 0 || s.pendientes > 0;
+    return true;
+  });
+
   let ultimoSector = '';
 
   return (
@@ -85,46 +112,75 @@ export function Inicio({
         {equipos.length} equipos
       </p>
 
-      {equipos.map((eq) => {
-        const pts = filtrarPuntosParaVista(
-          puntosPorEquipo[eq.clave] || [],
-          registros
-        );
-        const s = calcularEstadisticasEquipo(pts, registros);
-        const mostrarHeader = eq.sector !== ultimoSector;
-        ultimoSector = eq.sector;
-        const fechaUltimo = formatearFechaHora(s.ultimoCambio?.actualizadoEn);
+      <div className="filtros" role="group" aria-label="Filtrar equipos">
+        <button
+          type="button"
+          className={filtro === 'todos' ? 'on' : ''}
+          onClick={() => setFiltro('todos')}
+        >
+          Todos ({equiposConStats.length})
+        </button>
+        <button
+          type="button"
+          className={filtro === 'faltantes' ? 'on' : ''}
+          onClick={() => setFiltro('faltantes')}
+        >
+          Faltantes ({cantFaltantes})
+        </button>
+        <button
+          type="button"
+          className={filtro === 'novedades' ? 'on' : ''}
+          onClick={() => setFiltro('novedades')}
+        >
+          Con novedad ({cantNovedades})
+        </button>
+      </div>
 
-        return (
-          <div key={eq.clave}>
-            {mostrarHeader ? <h3>{eq.sector}</h3> : null}
-            <a className="eq" href={`#/equipo/${eq.clave}`}>
-              <div className="eqh">
-                <b>{eq.nombre}</b>
-                <span>
-                  {s.revisados} de {s.total}
-                </span>
-              </div>
-              <BarraProgreso puntos={pts} registros={registros} />
-              <small>
-                {formatearSap(eq)}
-                {s.novedades ? `, ${s.novedades} con novedad` : ''}
-                {s.pendientes
-                  ? `, ${s.pendientes} ${
-                      s.pendientes > 1 ? 'pendientes' : 'pendiente'
-                    }`
-                  : ''}
-              </small>
-              {s.ultimoCambio ? (
+      {equiposFiltrados.length ? (
+        equiposFiltrados.map(({ eq, pts, s }) => {
+          const mostrarHeader = eq.sector !== ultimoSector;
+          ultimoSector = eq.sector;
+          const fechaUltimo = formatearFechaHora(
+            s.ultimoCambio?.actualizadoEn
+          );
+
+          return (
+            <div key={eq.clave}>
+              {mostrarHeader ? <h3>{eq.sector}</h3> : null}
+              <a className="eq" href={`#/equipo/${eq.clave}`}>
+                <div className="eqh">
+                  <b>{eq.nombre}</b>
+                  <span>
+                    {s.revisados} de {s.total}
+                  </span>
+                </div>
+                <BarraProgreso puntos={pts} registros={registros} />
                 <small>
-                  Último cambio: {fechaUltimo ? `${fechaUltimo} · ` : ''}
-                  {s.ultimoCambio.nombre}
+                  {formatearSap(eq)}
+                  {s.novedades ? `, ${s.novedades} con novedad` : ''}
+                  {s.pendientes
+                    ? `, ${s.pendientes} ${
+                        s.pendientes > 1 ? 'pendientes' : 'pendiente'
+                      }`
+                    : ''}
                 </small>
-              ) : null}
-            </a>
-          </div>
-        );
-      })}
+                {s.ultimoCambio ? (
+                  <small>
+                    Último cambio: {fechaUltimo ? `${fechaUltimo} · ` : ''}
+                    {s.ultimoCambio.nombre}
+                  </small>
+                ) : null}
+              </a>
+            </div>
+          );
+        })
+      ) : (
+        <p className="sub">
+          {filtro === 'faltantes'
+            ? 'Todos los equipos están revisados.'
+            : 'No hay equipos con novedades ni pendientes.'}
+        </p>
+      )}
 
       <a className="btn pri" href="#/resumen">
         Ver resumen

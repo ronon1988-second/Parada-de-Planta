@@ -136,11 +136,13 @@ service cloud.firestore {
 
     function isValidRegistro(data, puntoId) {
       return data.keys().hasAll(['puntoId', 'equipo', 'estado', 'accion', 'repuesto', 'cantidad', 'pendiente', 'detalle', 'uid', 'nombre', 'actualizadoEn'])
-        && data.keys().hasOnly(['puntoId', 'equipo', 'estado', 'accion', 'repuesto', 'cantidad', 'horas', 'pendiente', 'detalle', 'uid', 'nombre', 'actualizadoEn'])
+        && data.keys().hasOnly(['puntoId', 'equipo', 'estado', 'accion', 'observacion', 'codigoRepuesto', 'repuesto', 'cantidad', 'horas', 'pendiente', 'detalle', 'uid', 'nombre', 'actualizadoEn'])
         && data.puntoId == puntoId
         && data.equipo is string && data.equipo.size() > 0 && data.equipo.size() <= 32
         && data.estado in ['OK', 'Desgaste', 'Falla', 'No accesible']
         && data.accion in ['Ninguna', 'Ajustado', 'Reparado', 'Cambiado']
+        && (!('observacion' in data) || (data.observacion is string && data.observacion.size() <= 500))
+        && (!('codigoRepuesto' in data) || (data.codigoRepuesto is string && data.codigoRepuesto.size() <= 60))
         && data.repuesto is string && data.repuesto.size() <= 200
         && (data.cantidad == null || (data.cantidad is number && data.cantidad >= 0 && data.cantidad <= 100000))
         && (!('horas' in data) || data.horas == null || (data.horas is number && data.horas >= 0 && data.horas <= 1000))

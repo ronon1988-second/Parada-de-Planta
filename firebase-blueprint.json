@@ -67,6 +67,8 @@
         "equipo": { "type": "string", "pattern": "^[A-Z0-9_-]+$", "maxLength": 32 },
         "estado": { "type": "string", "enum": ["OK", "Desgaste", "Falla", "No accesible"] },
         "accion": { "type": "string", "enum": ["Ninguna", "Ajustado", "Reparado", "Cambiado"] },
+        "observacion": { "type": "string", "maxLength": 500 },
+        "codigoRepuesto": { "type": "string", "maxLength": 60 },
         "repuesto": { "type": "string", "maxLength": 200 },
         "cantidad": { "type": "number" },
         "horas": { "type": "number" },

@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import {
   agruparPuntosPorEquipo,
   calcularEstadisticasEquipo,
   filtrarPuntosParaVista,
 } from '../data/maestra';
 import type { Equipo, Parada, Punto, Registro, Usuario } from '../types';
+
+type FiltroEquipo = 'todos' | 'faltantes' | 'novedades';
 
 export function Tablero({
   usuario,
@@ -18,6 +21,8 @@ export function Tablero({
   parada: Parada | null;
   registros: Record<string, Registro>;
 }) {
+  const [filtro, setFiltro] = useState<FiltroEquipo>('todos');
+
   if (usuario?.rol !== 'admin') {
     return (
       <>
@@ -105,6 +110,20 @@ export function Tablero({
       return a.equipo.orden - b.equipo.orden;
     });
 
+  const cantFaltantes = equiposOrdenados.filter(
+    ({ stats }) => stats.revisados < stats.total
+  ).length;
+  const cantNovedades = equiposOrdenados.filter(
+    ({ stats }) => stats.novedades > 0 || stats.pendientes > 0
+  ).length;
+
+  const equiposFiltrados = equiposOrdenados.filter(({ stats }) => {
+    if (filtro === 'faltantes') return stats.revisados < stats.total;
+    if (filtro === 'novedades')
+      return stats.novedades > 0 || stats.pendientes > 0;
+    return true;
+  });
+
   return (
     <>
       <a className="back" href="#/admin">
@@ -152,25 +171,61 @@ export function Tablero({
       </div>
 
       <h3>Equipos (menor a mayor cobertura)</h3>
-      {equiposOrdenados.map(({ equipo, stats, pct }) => {
-        const pctRed = Math.round(pct);
-        return (
-          <a key={equipo.clave} className="eq" href={`#/equipo/${equipo.clave}`}>
-            <div className="eqh">
-              <b>{equipo.nombre}</b>
-              <span>
-                {pctRed}% ({stats.revisados}/{stats.total})
-              </span>
-            </div>
-            <div className="prog" aria-hidden="true">
-              <i style={{ width: `${pctRed}%` }} />
-            </div>
-            <small>
-              {stats.novedades} con novedad · {stats.pendientes} pendientes
-            </small>
-          </a>
-        );
-      })}
+      <div className="filtros" role="group" aria-label="Filtrar equipos">
+        <button
+          type="button"
+          className={filtro === 'todos' ? 'on' : ''}
+          onClick={() => setFiltro('todos')}
+        >
+          Todos ({equiposOrdenados.length})
+        </button>
+        <button
+          type="button"
+          className={filtro === 'faltantes' ? 'on' : ''}
+          onClick={() => setFiltro('faltantes')}
+        >
+          Faltantes ({cantFaltantes})
+        </button>
+        <button
+          type="button"
+          className={filtro === 'novedades' ? 'on' : ''}
+          onClick={() => setFiltro('novedades')}
+        >
+          Con novedad ({cantNovedades})
+        </button>
+      </div>
+
+      {equiposFiltrados.length ? (
+        equiposFiltrados.map(({ equipo, stats, pct }) => {
+          const pctRed = Math.round(pct);
+          return (
+            <a
+              key={equipo.clave}
+              className="eq"
+              href={`#/equipo/${equipo.clave}`}
+            >
+              <div className="eqh">
+                <b>{equipo.nombre}</b>
+                <span>
+                  {pctRed}% ({stats.revisados}/{stats.total})
+                </span>
+              </div>
+              <div className="prog" aria-hidden="true">
+                <i style={{ width: `${pctRed}%` }} />
+              </div>
+              <small>
+                {stats.novedades} con novedad · {stats.pendientes} pendientes
+              </small>
+            </a>
+          );
+        })
+      ) : (
+        <p className="sub">
+          {filtro === 'faltantes'
+            ? 'Todos los equipos están revisados.'
+            : 'No hay equipos con novedades ni pendientes.'}
+        </p>
+      )}
 
       <h3>Carga por operario</h3>
       <div className="card">

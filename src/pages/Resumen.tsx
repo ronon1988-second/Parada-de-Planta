@@ -36,6 +36,7 @@ export function Resumen({
   rutaVolver?: string;
 }) {
   const [mensaje, setMensaje] = useState('');
+  const [mostrarTsv, setMostrarTsv] = useState(false);
   const tsvRef = useRef<HTMLTextAreaElement | null>(null);
 
   const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
@@ -52,7 +53,7 @@ export function Resumen({
     detalle: string;
   }[] = [];
   const lineasTsv = [
-    'ID\tEquipo\tComponente\tEstado\tAcción\tRepuesto\tCant.\tPendiente\tDetalle pendiente\tHora\tOperario\tHoras',
+    'ID\tEquipo\tComponente\tEstado\tAcción\tDescripción\tCód. repuesto\tRepuesto\tCant.\tPendiente\tDetalle pendiente\tHora\tOperario',
   ];
 
   for (const eq of equipos) {
@@ -70,6 +71,12 @@ export function Resumen({
       if (c.pendiente) pendientes++;
 
       if (c.estado !== 'OK' || c.pendiente) {
+        const textoRepuesto = [
+          c.codigoRepuesto ? `[${c.codigoRepuesto}]` : '',
+          c.repuesto || '',
+        ]
+          .filter(Boolean)
+          .join(' ');
         listaNovedades.push({
           id: p.id,
           clase: CLASE_ESTADO[c.estado] || '',
@@ -79,15 +86,13 @@ export function Resumen({
             (c.accion && c.accion !== 'Ninguna'
               ? `, ${c.accion.toLowerCase()}`
               : '') +
-            (c.repuesto
-              ? `. Repuesto: ${c.repuesto}${
+            (c.observacion ? `. ${c.observacion}` : '') +
+            (textoRepuesto
+              ? `. Repuesto: ${textoRepuesto}${
                   c.cantidad !== null && c.cantidad !== undefined
                     ? ` x${c.cantidad}`
                     : ''
                 }`
-              : '') +
-            (c.horas !== null && c.horas !== undefined
-              ? `. ${c.horas} h`
               : '') +
             (c.pendiente ? `. Pendiente: ${c.detalle || 'sin detalle'}` : ''),
         });
@@ -100,13 +105,14 @@ export function Resumen({
           p.etiqueta,
           c.estado,
           c.accion,
+          c.observacion || '',
+          c.codigoRepuesto || '',
           c.repuesto,
           c.cantidad ?? '',
           c.pendiente ? 'Sí' : 'No',
           c.detalle,
           formatearHora(c.actualizadoEn),
           c.nombre || '',
-          c.horas ?? '',
         ]
           .map(limpiarCelda)
           .join('\t')
@@ -134,22 +140,29 @@ export function Resumen({
   }
 
   async function copiarTsv() {
-    if (tsvRef.current) tsvRef.current.select();
     try {
       await navigator.clipboard.writeText(textoTsv);
       setMensaje('Copiado. Pegalo en Excel.');
     } catch {
-      let ok = false;
-      try {
-        ok = document.execCommand('copy');
-      } catch {
-        ok = false;
+      if (tsvRef.current) {
+        tsvRef.current.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+        setMensaje(
+          ok
+            ? 'Copiado. Pegalo en Excel.'
+            : 'No se pudo copiar: mantené apretado el texto y elegí copiar.'
+        );
+      } else {
+        setMostrarTsv(true);
+        setMensaje(
+          'Tocá Copiar de nuevo o mantené apretado el texto para copiar.'
+        );
       }
-      setMensaje(
-        ok
-          ? 'Copiado. Pegalo en Excel.'
-          : 'No se pudo copiar: mantené apretado el texto y elegí copiar.'
-      );
     }
   }
 
@@ -203,8 +216,6 @@ export function Resumen({
         <p className="sub">Todavía no hay novedades cargadas.</p>
       )}
 
-      <textarea ref={tsvRef} readOnly value={textoTsv} />
-
       <button type="button" className="btn pri" onClick={descargarExcel}>
         Descargar resumen en Excel
       </button>
@@ -212,6 +223,17 @@ export function Resumen({
       <button type="button" className="btn" onClick={() => void copiarTsv()}>
         Copiar para pegar en Excel
       </button>
+
+      <button
+        type="button"
+        className="btn"
+        aria-expanded={mostrarTsv}
+        onClick={() => setMostrarTsv((prev) => !prev)}
+      >
+        {mostrarTsv ? 'Ocultar texto para copiar' : 'Ver texto para copiar'}
+      </button>
+
+      {mostrarTsv ? <textarea ref={tsvRef} readOnly value={textoTsv} /> : null}
 
       <p className="note" role="status">
         {mensaje}
