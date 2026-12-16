@@ -1,0 +1,266 @@
+import { useState } from 'react';
+import { BarraProgreso, CLASE_ESTADO } from '../components/BarraProgreso';
+import { HojaDetalle } from '../components/HojaDetalle';
+import {
+  agruparPuntosPorEquipo,
+  buscarEquipo,
+  calcularEstadisticasEquipo,
+  filtrarPuntosParaVista,
+  formatearFechaHora,
+  formatearSap,
+} from '../data/maestra';
+import {
+  borrarRegistro,
+  guardarRegistro,
+  guardarRegistrosEnLote,
+} from '../data/repositorio';
+import type {
+  Equipo as EquipoTipo,
+  Parada,
+  PendienteHeredadoInfo,
+  Punto,
+  Registro,
+  RegistroInput,
+} from '../types';
+
+export function Equipo({
+  clave,
+  equipos,
+  puntos,
+  parada,
+  registros,
+  pendientesHeredados = {},
+  soloLectura = false,
+  rutaVolver = '#/',
+}: {
+  clave: string;
+  equipos: EquipoTipo[];
+  puntos: Punto[];
+  parada: Parada | null;
+  registros: Record<string, Registro>;
+  pendientesHeredados?: Record<string, PendienteHeredadoInfo>;
+  soloLectura?: boolean;
+  rutaVolver?: string;
+}) {
+  const [puntoIdAbierto, setPuntoIdAbierto] = useState<string | null>(null);
+  const [errorAccion, setErrorAccion] = useState('');
+  const equipo = buscarEquipo(equipos, clave);
+
+  if (!parada) {
+    return (
+      <>
+        <a className="back" href={rutaVolver}>
+          Equipos
+        </a>
+        <div className="ro-banner">
+          Esta parada está cerrada o no hay ninguna parada abierta (solo
+          lectura).
+        </div>
+        <a className="btn" href="#/historial">
+          Ir al historial
+        </a>
+      </>
+    );
+  }
+
+  if (!equipo) {
+    return (
+      <>
+        <a className="back" href={rutaVolver}>
+          Equipos
+        </a>
+        <h1>Equipo no encontrado</h1>
+        <p className="sub">No existe un equipo con código "{clave}".</p>
+      </>
+    );
+  }
+
+  const esSoloLectura = soloLectura || parada.estado === 'cerrada';
+  const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
+  const pts = filtrarPuntosParaVista(
+    puntosPorEquipo[equipo.clave] || [],
+    registros
+  );
+  const s = calcularEstadisticasEquipo(pts, registros);
+  const faltantes = s.total - s.revisados;
+
+  const puntoAbierto = puntoIdAbierto
+    ? pts.find((p) => p.id === puntoIdAbierto) || null
+    : null;
+
+  async function toggleOk(punto: Punto) {
+    if (esSoloLectura || !equipo) return;
+    setErrorAccion('');
+    const actual = registros[punto.id];
+    try {
+      if (actual && actual.estado === 'OK') {
+        await borrarRegistro(punto.id);
+      } else {
+        await guardarRegistro(punto.id, {
+          equipo: equipo.clave,
+          estado: 'OK',
+          accion: 'Ninguna',
+          repuesto: '',
+          cantidad: null,
+          horas: null,
+          pendiente: false,
+          detalle: '',
+        });
+      }
+    } catch {
+      setErrorAccion(
+        'No se pudo guardar el cambio. La parada puede estar cerrada.'
+      );
+    }
+  }
+
+  async function marcarFaltantesOk() {
+    if (esSoloLectura || !equipo) return;
+    setErrorAccion('');
+    const entradas: [string, RegistroInput][] = pts
+      .filter((p) => !registros[p.id])
+      .map((p) => [
+        p.id,
+        {
+          equipo: equipo.clave,
+          estado: 'OK',
+          accion: 'Ninguna',
+          repuesto: '',
+          cantidad: null,
+          horas: null,
+          pendiente: false,
+          detalle: '',
+        },
+      ]);
+    if (entradas.length) {
+      try {
+        await guardarRegistrosEnLote(entradas);
+      } catch {
+        setErrorAccion(
+          'No se pudieron marcar los puntos. La parada puede estar cerrada.'
+        );
+      }
+    }
+  }
+
+  return (
+    <>
+      <a className="back" href={rutaVolver}>
+        {esSoloLectura ? 'Volver al resumen' : 'Equipos'}
+      </a>
+      <h1>{equipo.nombre}</h1>
+      <p className="sub">
+        {formatearSap(equipo)}, {s.total} puntos
+      </p>
+
+      {esSoloLectura ? (
+        <div className="ro-banner">
+          Parada cerrada (solo lectura). Los operarios no pueden escribir ni
+          borrar registros.
+        </div>
+      ) : null}
+
+      {errorAccion ? (
+        <p className="err" role="alert">
+          {errorAccion}
+        </p>
+      ) : null}
+
+      <BarraProgreso puntos={pts} registros={registros} />
+
+      <div className="rows">
+        {pts.map((p) => {
+          const c = registros[p.id];
+          const cl = c ? CLASE_ESTADO[c.estado] || '' : '';
+          const heredado = pendientesHeredados[p.id] || null;
+          const fechaHeredado = formatearFechaHora(heredado?.actualizadoEn);
+          const etiquetaEstado = c
+            ? c.estado === 'OK'
+              ? 'OK'
+              : c.estado +
+                (c.accion && c.accion !== 'Ninguna'
+                  ? ', ' + c.accion.toLowerCase()
+                  : '')
+            : 'Sin revisar';
+
+          return (
+            <div key={p.id} className={`row ${cl}`}>
+              <button
+                type="button"
+                disabled={esSoloLectura}
+                className={`okb ${cl === 'ok' ? 'on' : ''}`}
+                onClick={() => void toggleOk(p)}
+                aria-label={`Marcar OK: ${p.etiqueta}`}
+              >
+                ✓
+              </button>
+
+              <button
+                type="button"
+                className="nm"
+                onClick={() => setPuntoIdAbierto(p.id)}
+              >
+                <b>{p.etiqueta}</b>
+                {c && c.repuesto ? (
+                  <small>
+                    {c.repuesto}
+                    {c.cantidad !== null && c.cantidad !== undefined
+                      ? ` x${c.cantidad}`
+                      : ''}
+                  </small>
+                ) : null}
+                {heredado ? (
+                  <small className="ph">
+                    Anterior
+                    {heredado.paradaNombre ? ` (${heredado.paradaNombre})` : ''}
+                    : {heredado.detalle}
+                    {heredado.nombre ? ` · ${heredado.nombre}` : ''}
+                    {fechaHeredado ? ` (${fechaHeredado})` : ''}
+                  </small>
+                ) : null}
+              </button>
+
+              <span className={`chip ${cl}`}>
+                {etiquetaEstado}
+                {c && c.pendiente ? ', pendiente' : ''}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {!esSoloLectura ? (
+        <div className="bar">
+          <button
+            type="button"
+            className="btn pri"
+            style={{ margin: 0 }}
+            disabled={faltantes === 0}
+            onClick={() => void marcarFaltantesOk()}
+          >
+            Marcar lo que falta como OK ({faltantes})
+          </button>
+        </div>
+      ) : null}
+
+      {puntoAbierto ? (
+        <HojaDetalle
+          equipo={equipo}
+          punto={puntoAbierto}
+          registroActual={registros[puntoAbierto.id] || null}
+          pendienteHeredado={pendientesHeredados[puntoAbierto.id] || null}
+          soloLectura={esSoloLectura}
+          onCerrar={() => setPuntoIdAbierto(null)}
+          onGuardar={async (id, datos) => {
+            await guardarRegistro(id, datos);
+            setPuntoIdAbierto(null);
+          }}
+          onBorrar={async (id) => {
+            await borrarRegistro(id);
+            setPuntoIdAbierto(null);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}

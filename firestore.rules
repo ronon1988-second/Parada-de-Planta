@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'maurofbordon@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function perfilPath(uid) {
+      return /databases/$(database)/documents/usuarios/$(uid);
+    }
+
+    function usuarioActivo() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() || (
+          exists(perfilPath(request.auth.uid))
+          && get(perfilPath(request.auth.uid)).data.activo == true
+        )
+      );
+    }
+
+    function esAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() || (
+          exists(perfilPath(request.auth.uid))
+          && get(perfilPath(request.auth.uid)).data.activo == true
+          && get(perfilPath(request.auth.uid)).data.rol == 'admin'
+        )
+      );
+    }
+
+    function paradaAbierta(paradaId) {
+      return exists(/databases/$(database)/documents/paradas/$(paradaId))
+        && get(/databases/$(database)/documents/paradas/$(paradaId)).data.estado == 'abierta';
+    }
+
+    function isValidUsuarioCreate(data) {
+      return data.keys().hasAll(['nombre', 'rol', 'activo'])
+        && data.keys().hasOnly(['nombre', 'rol', 'activo', 'email'])
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (
+          (data.rol == 'operario' && data.activo == false) ||
+          (isBootstrappedAdmin() && data.rol in ['operario', 'admin'] && data.activo is bool)
+        );
+    }
+
+    function isValidUsuarioUpdate(data) {
+      return data.keys().hasAll(['nombre', 'rol', 'activo'])
+        && data.keys().hasOnly(['nombre', 'rol', 'activo', 'email'])
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.rol in ['operario', 'admin']
+        && data.activo is bool;
+    }
+
+    function isValidEquipo(data, clave) {
+      return data.keys().hasAll(['clave', 'nombre', 'sector', 'planta', 'sapCodigo', 'sapCruce', 'orden'])
+        && data.keys().hasOnly(['clave', 'nombre', 'sector', 'planta', 'sapCodigo', 'sapCruce', 'orden'])
+        && data.clave == clave
+        && data.clave is string && data.clave.size() > 0 && data.clave.size() <= 32
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 120
+        && data.sector is string && data.sector.size() > 0 && data.sector.size() <= 60
+        && data.planta is string && data.planta.size() > 0 && data.planta.size() <= 60
+        && (data.sapCodigo == null || data.sapCodigo is number)
+        && data.sapCruce in ['Directo', 'A confirmar', 'Sin código SAP']
+        && data.orden is number;
+    }
+
+    function isValidPunto(data, puntoId) {
+      return data.keys().hasAll(['id', 'equipo', 'orden', 'subconjunto', 'componente', 'etiqueta', 'comentarioAnterior', 'pendienteHeredado'])
+        && data.keys().hasOnly(['id', 'equipo', 'orden', 'subconjunto', 'componente', 'etiqueta', 'comentarioAnterior', 'pendienteHeredado', 'activo'])
+        && data.id == puntoId
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 40
+        && data.equipo is string && data.equipo.size() > 0 && data.equipo.size() <= 32
+        && data.orden is number
+        && data.subconjunto is string && data.subconjunto.size() <= 120
+        && data.componente is string && data.componente.size() <= 160
+        && data.etiqueta is string && data.etiqueta.size() > 0 && data.etiqueta.size() <= 160
+        && data.comentarioAnterior is string && data.comentarioAnterior.size() <= 500
+        && data.pendienteHeredado is bool
+        && (!('activo' in data) || data.activo is bool);
+    }
+
+    function isValidResumen(res) {
+      return res is map
+        && res.keys().hasAll(['total', 'revisados', 'novedades', 'pendientes', 'cobertura'])
+        && res.keys().hasOnly(['total', 'revisados', 'novedades', 'pendientes', 'cobertura'])
+        && res.total is number && res.total >= 0
+        && res.revisados is number && res.revisados >= 0
+        && res.novedades is number && res.novedades >= 0
+        && res.pendientes is number && res.pendientes >= 0
+        && res.cobertura is number && res.cobertura >= 0 && res.cobertura <= 1;
+    }
+
+    function isValidParadaCreate(data) {
+      return data.keys().hasAll(['nombre', 'linea', 'estado', 'creadaEn', 'cerradaEn'])
+        && data.keys().hasOnly(['nombre', 'linea', 'estado', 'creadaEn', 'cerradaEn'])
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 80
+        && data.linea == 'L1'
+        && data.estado == 'abierta'
+        && data.creadaEn == request.time
+        && data.cerradaEn == null;
+    }
+
+    function isValidParadaUpdate(data) {
+      return data.keys().hasAll(['nombre', 'linea', 'estado', 'creadaEn', 'cerradaEn'])
+        && data.keys().hasOnly(['nombre', 'linea', 'estado', 'creadaEn', 'cerradaEn', 'resumen'])
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 80
+        && data.linea == 'L1'
+        && data.estado in ['abierta', 'cerrada']
+        && (data.estado == 'abierta' || (data.cerradaEn == request.time && (!('resumen' in data) || isValidResumen(data.resumen))));
+    }
+
+    function isValidRegistro(data, puntoId) {
+      return data.keys().hasAll(['puntoId', 'equipo', 'estado', 'accion', 'repuesto', 'cantidad', 'pendiente', 'detalle', 'uid', 'nombre', 'actualizadoEn'])
+        && data.keys().hasOnly(['puntoId', 'equipo', 'estado', 'accion', 'repuesto', 'cantidad', 'horas', 'pendiente', 'detalle', 'uid', 'nombre', 'actualizadoEn'])
+        && data.puntoId == puntoId
+        && data.equipo is string && data.equipo.size() > 0 && data.equipo.size() <= 32
+        && data.estado in ['OK', 'Desgaste', 'Falla', 'No accesible']
+        && data.accion in ['Ninguna', 'Ajustado', 'Reparado', 'Cambiado']
+        && data.repuesto is string && data.repuesto.size() <= 200
+        && (data.cantidad == null || (data.cantidad is number && data.cantidad >= 0 && data.cantidad <= 100000))
+        && (!('horas' in data) || data.horas == null || (data.horas is number && data.horas >= 0 && data.horas <= 1000))
+        && data.pendiente is bool
+        && data.detalle is string && data.detalle.size() <= 500
+        && data.uid == request.auth.uid
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 120
+        && data.actualizadoEn == request.time;
+    }
+
+    match /usuarios/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || esAdmin());
+      allow list: if esAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && request.auth.uid == uid && isValidUsuarioCreate(incoming());
+      allow update: if esAdmin()
+        && isValidId(uid)
+        && isValidUsuarioUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'rol', 'activo', 'email']);
+      allow delete: if false;
+    }
+
+    match /equipos/{clave} {
+      allow get: if usuarioActivo();
+      allow list: if usuarioActivo();
+      allow create, update: if esAdmin() && isValidId(clave) && isValidEquipo(incoming(), clave);
+      allow delete: if false;
+    }
+
+    match /puntos/{id} {
+      allow get: if usuarioActivo();
+      allow list: if usuarioActivo();
+      allow create, update: if esAdmin() && isValidId(id) && isValidPunto(incoming(), id);
+      allow delete: if false;
+    }
+
+    match /paradas/{paradaId} {
+      allow get: if usuarioActivo();
+      allow list: if usuarioActivo();
+      allow create: if esAdmin() && isValidId(paradaId) && isValidParadaCreate(incoming());
+      allow update: if esAdmin()
+        && isValidId(paradaId)
+        && isValidParadaUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['estado', 'cerradaEn', 'resumen'])
+        && incoming().nombre == existing().nombre
+        && incoming().linea == existing().linea
+        && incoming().creadaEn == existing().creadaEn;
+      allow delete: if false;
+
+      match /registros/{puntoId} {
+        allow get: if usuarioActivo();
+        allow list: if usuarioActivo();
+        allow create, update: if usuarioActivo()
+          && isValidId(paradaId)
+          && isValidId(puntoId)
+          && isValidRegistro(incoming(), puntoId)
+          && paradaAbierta(paradaId);
+        allow delete: if usuarioActivo()
+          && isValidId(paradaId)
+          && isValidId(puntoId)
+          && paradaAbierta(paradaId);
+      }
+    }
+  }
+}

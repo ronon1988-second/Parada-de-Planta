@@ -1,0 +1,6 @@
+{
+  "name": "Parada L1",
+  "description": "App PWA para captura en planta de novedades de paradas de Línea 1, con sincronización en tiempo real, modo offline, códigos QR e historial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

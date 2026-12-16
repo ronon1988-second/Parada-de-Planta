@@ -1,0 +1,194 @@
+import {
+  agruparPuntosPorEquipo,
+  calcularEstadisticasEquipo,
+  filtrarPuntosParaVista,
+} from '../data/maestra';
+import type { Equipo, Parada, Punto, Registro, Usuario } from '../types';
+
+export function Tablero({
+  usuario,
+  equipos,
+  puntos,
+  parada,
+  registros,
+}: {
+  usuario: Usuario | null;
+  equipos: Equipo[];
+  puntos: Punto[];
+  parada: Parada | null;
+  registros: Record<string, Registro>;
+}) {
+  if (usuario?.rol !== 'admin') {
+    return (
+      <>
+        <a className="back" href="#/">
+          Equipos
+        </a>
+        <h1>Acceso restringido</h1>
+        <p className="sub">El tablero es solo para administradores.</p>
+      </>
+    );
+  }
+
+  if (!parada) {
+    return (
+      <>
+        <a className="back" href="#/admin">
+          Admin
+        </a>
+        <h1>Tablero</h1>
+        <p className="sub">No hay ninguna parada abierta en este momento.</p>
+      </>
+    );
+  }
+
+  const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
+  const puntosVisibles = filtrarPuntosParaVista(puntos, registros);
+
+  let revisados = 0;
+  let desgaste = 0;
+  let falla = 0;
+  let cambiados = 0;
+  let pendientes = 0;
+  let totalHoras = 0;
+  let tieneHoras = false;
+  const porOperario: Record<string, { nombre: string; cantidad: number }> = {};
+
+  for (const p of puntosVisibles) {
+    const c = registros[p.id];
+    if (!c) continue;
+    revisados++;
+    if (c.estado === 'Desgaste') desgaste++;
+    if (c.estado === 'Falla') falla++;
+    if (c.accion === 'Cambiado') cambiados++;
+    if (c.pendiente) pendientes++;
+    if (typeof c.horas === 'number' && Number.isFinite(c.horas)) {
+      totalHoras += c.horas;
+      tieneHoras = true;
+    }
+
+    const claveOp = c.uid || c.nombre || 'desconocido';
+    if (!porOperario[claveOp]) {
+      porOperario[claveOp] = {
+        nombre: c.nombre || 'Sin nombre',
+        cantidad: 0,
+      };
+    }
+    porOperario[claveOp].cantidad++;
+  }
+
+  const totalPuntos = puntosVisibles.length;
+  const coberturaGlobal = totalPuntos
+    ? Math.round((revisados / totalPuntos) * 100)
+    : 0;
+
+  const operariosOrdenados = Object.values(porOperario).sort(
+    (a, b) => b.cantidad - a.cantidad
+  );
+
+  const equiposOrdenados = equipos
+    .map((eq) => {
+      const pts = filtrarPuntosParaVista(
+        puntosPorEquipo[eq.clave] || [],
+        registros
+      );
+      const s = calcularEstadisticasEquipo(pts, registros);
+      const pct = s.total ? (s.revisados / s.total) * 100 : 100;
+      return {
+        equipo: eq,
+        stats: s,
+        pct,
+      };
+    })
+    .sort((a, b) => {
+      if (a.pct !== b.pct) return a.pct - b.pct;
+      return a.equipo.orden - b.equipo.orden;
+    });
+
+  return (
+    <>
+      <a className="back" href="#/admin">
+        Admin
+      </a>
+      <h1>Tablero en vivo</h1>
+      <p className="sub">Parada abierta: {parada.nombre}</p>
+
+      <div className="card">
+        <div className="eqh">
+          <b>Cobertura general</b>
+          <span>
+            {coberturaGlobal}% ({revisados} de {totalPuntos})
+          </span>
+        </div>
+        <div className="prog" aria-hidden="true">
+          <i style={{ width: `${coberturaGlobal}%` }} />
+        </div>
+      </div>
+
+      <div
+        className={`stats ${tieneHoras ? 'two-col' : ''}`}
+        style={{ marginTop: '14px' }}
+      >
+        <div>
+          <b>{desgaste + falla}</b>
+          <span>
+            desgaste/falla ({desgaste}/{falla})
+          </span>
+        </div>
+        <div>
+          <b>{cambiados}</b>
+          <span>cambiados</span>
+        </div>
+        <div>
+          <b>{pendientes}</b>
+          <span>pendientes</span>
+        </div>
+        {tieneHoras ? (
+          <div>
+            <b>{Number(totalHoras.toFixed(1))} h</b>
+            <span>horas cargadas</span>
+          </div>
+        ) : null}
+      </div>
+
+      <h3>Equipos (menor a mayor cobertura)</h3>
+      {equiposOrdenados.map(({ equipo, stats, pct }) => {
+        const pctRed = Math.round(pct);
+        return (
+          <a key={equipo.clave} className="eq" href={`#/equipo/${equipo.clave}`}>
+            <div className="eqh">
+              <b>{equipo.nombre}</b>
+              <span>
+                {pctRed}% ({stats.revisados}/{stats.total})
+              </span>
+            </div>
+            <div className="prog" aria-hidden="true">
+              <i style={{ width: `${pctRed}%` }} />
+            </div>
+            <small>
+              {stats.novedades} con novedad · {stats.pendientes} pendientes
+            </small>
+          </a>
+        );
+      })}
+
+      <h3>Carga por operario</h3>
+      <div className="card">
+        {operariosOrdenados.length ? (
+          operariosOrdenados.map((op) => (
+            <div key={op.nombre} className="kv">
+              <span>{op.nombre}</span>
+              <b>
+                {op.cantidad} {op.cantidad === 1 ? 'punto' : 'puntos'}
+              </b>
+            </div>
+          ))
+        ) : (
+          <p className="sub" style={{ margin: 0 }}>
+            Todavía no hay puntos cargados.
+          </p>
+        )}
+      </div>
+    </>
+  );
+}

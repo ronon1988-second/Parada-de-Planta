@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "Usuario": {
+      "title": "Usuario",
+      "description": "Perfil y rol de operario o administrador habilitado en la planta.",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "rol": { "type": "string", "enum": ["operario", "admin"] },
+        "activo": { "type": "boolean" }
+      },
+      "required": ["nombre", "rol", "activo"]
+    },
+    "Equipo": {
+      "title": "Equipo",
+      "description": "Equipo de Línea 1 con código SAP y sector.",
+      "type": "object",
+      "properties": {
+        "clave": { "type": "string", "pattern": "^[A-Z0-9_-]+$", "maxLength": 32 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sector": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "planta": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "sapCodigo": { "type": "number" },
+        "sapCruce": { "type": "string", "enum": ["Directo", "A confirmar", "Sin código SAP"] },
+        "orden": { "type": "number" }
+      },
+      "required": ["clave", "nombre", "sector", "planta", "sapCruce", "orden"]
+    },
+    "Punto": {
+      "title": "Punto",
+      "description": "Punto de inspección perteneciente a un equipo de Línea 1.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^L1-[A-Z0-9]+-[0-9]{3}$", "maxLength": 40 },
+        "equipo": { "type": "string", "pattern": "^[A-Z0-9_-]+$", "maxLength": 32 },
+        "orden": { "type": "number" },
+        "subconjunto": { "type": "string", "maxLength": 120 },
+        "componente": { "type": "string", "maxLength": 160 },
+        "etiqueta": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "comentarioAnterior": { "type": "string", "maxLength": 500 },
+        "pendienteHeredado": { "type": "boolean" },
+        "activo": { "type": "boolean" }
+      },
+      "required": ["id", "equipo", "orden", "subconjunto", "componente", "etiqueta", "comentarioAnterior", "pendienteHeredado"]
+    },
+    "Parada": {
+      "title": "Parada",
+      "description": "Evento de parada de planta con estado abierta o cerrada y resumen precalculado al cierre.",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "linea": { "type": "string", "enum": ["L1"] },
+        "estado": { "type": "string", "enum": ["abierta", "cerrada"] },
+        "creadaEn": { "type": "string", "format": "date-time" },
+        "cerradaEn": { "type": "string", "format": "date-time" },
+        "resumen": { "type": "object" }
+      },
+      "required": ["nombre", "linea", "estado", "creadaEn"]
+    },
+    "Registro": {
+      "title": "Registro",
+      "description": "Captura de inspección para un punto dentro de una parada.",
+      "type": "object",
+      "properties": {
+        "puntoId": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 40 },
+        "equipo": { "type": "string", "pattern": "^[A-Z0-9_-]+$", "maxLength": 32 },
+        "estado": { "type": "string", "enum": ["OK", "Desgaste", "Falla", "No accesible"] },
+        "accion": { "type": "string", "enum": ["Ninguna", "Ajustado", "Reparado", "Cambiado"] },
+        "repuesto": { "type": "string", "maxLength": 200 },
+        "cantidad": { "type": "number" },
+        "horas": { "type": "number" },
+        "pendiente": { "type": "boolean" },
+        "detalle": { "type": "string", "maxLength": 500 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actualizadoEn": { "type": "string", "format": "date-time" }
+      },
+      "required": ["puntoId", "equipo", "estado", "accion", "repuesto", "pendiente", "detalle", "uid", "nombre", "actualizadoEn"]
+    }
+  },
+  "firestore": {
+    "/usuarios/{uid}": {
+      "schema": { "$ref": "#/entities/Usuario" },
+      "description": "Perfiles de usuarios con rol y bandera de activación."
+    },
+    "/equipos/{clave}": {
+      "schema": { "$ref": "#/entities/Equipo" },
+      "description": "Catálogo maestro de los 20 equipos de Línea 1."
+    },
+    "/puntos/{id}": {
+      "schema": { "$ref": "#/entities/Punto" },
+      "description": "Catálogo maestro de puntos de inspección."
+    },
+    "/paradas/{paradaId}": {
+      "schema": { "$ref": "#/entities/Parada" },
+      "description": "Paradas de planta abiertas y cerradas."
+    },
+    "/paradas/{paradaId}/registros/{puntoId}": {
+      "schema": { "$ref": "#/entities/Registro" },
+      "description": "Registros de inspección cargados por operarios en una parada."
+    }
+  }
+}
