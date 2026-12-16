@@ -626,6 +626,24 @@ select {
   font-weight: 600;
   color: var(--ok);
 }
+.eq-link {
+  display: block;
+  text-decoration: none;
+}
+.eq-acciones {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.btn.danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.btn.danger-solid {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
 
 @media print {
   body {

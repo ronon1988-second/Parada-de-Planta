@@ -210,13 +210,14 @@ export default function App() {
       ) : ruta.vista === 'maestra' ? (
         <AdminMaestra usuario={usuario} equipos={equipos} puntos={puntos} />
       ) : ruta.vista === 'historial' ? (
-        <Historial paradas={paradas} />
+        <Historial paradas={paradas} usuario={usuario} />
       ) : ruta.vista === 'historial-detalle' ? (
         <DetalleParadaCerrada
           paradaId={ruta.paradaId}
           paradas={paradas}
           equipos={equipos}
           puntos={puntos}
+          usuario={usuario}
         />
       ) : ruta.vista === 'equipo' ? (
         <Equipo

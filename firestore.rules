@@ -56,6 +56,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/paradas/$(paradaId)).data.estado == 'abierta';
     }
 
+    function paradaCerrada(paradaId) {
+      return exists(/databases/$(database)/documents/paradas/$(paradaId))
+        && get(/databases/$(database)/documents/paradas/$(paradaId)).data.estado == 'cerrada';
+    }
+
     function isValidUsuarioCreate(data) {
       return data.keys().hasAll(['nombre', 'rol', 'activo'])
         && data.keys().hasOnly(['nombre', 'rol', 'activo', 'email'])
@@ -189,7 +194,9 @@ service cloud.firestore {
         && incoming().nombre == existing().nombre
         && incoming().linea == existing().linea
         && incoming().creadaEn == existing().creadaEn;
-      allow delete: if false;
+      allow delete: if esAdmin()
+        && isValidId(paradaId)
+        && existing().estado == 'cerrada';
 
       match /registros/{puntoId} {
         allow get: if usuarioActivo();
@@ -199,10 +206,14 @@ service cloud.firestore {
           && isValidId(puntoId)
           && isValidRegistro(incoming(), puntoId)
           && paradaAbierta(paradaId);
-        allow delete: if usuarioActivo()
+        allow delete: if (usuarioActivo()
           && isValidId(paradaId)
           && isValidId(puntoId)
-          && paradaAbierta(paradaId);
+          && paradaAbierta(paradaId))
+          || (esAdmin()
+          && isValidId(paradaId)
+          && isValidId(puntoId)
+          && paradaCerrada(paradaId));
       }
     }
   }

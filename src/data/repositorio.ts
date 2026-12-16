@@ -509,6 +509,26 @@ export async function cerrarParada(
   }
 }
 
+export async function borrarParadaCerrada(paradaId: string): Promise<void> {
+  const path = `paradas/${paradaId}`;
+  try {
+    const regsSnap = await getDocs(
+      collection(db, 'paradas', paradaId, 'registros')
+    );
+    const docs = regsSnap.docs;
+    for (let i = 0; i < docs.length; i += 500) {
+      const batch = writeBatch(db);
+      for (const d of docs.slice(i, i + 500)) {
+        batch.delete(d.ref);
+      }
+      await batch.commit();
+    }
+    await deleteDoc(doc(db, 'paradas', paradaId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
 export async function editarEtiquetaPunto(
   puntoId: string,
   nuevaEtiqueta: string
