@@ -4,18 +4,20 @@ import {
   calcularEstadisticasEquipo,
   filtrarPuntosParaVista,
 } from '../data/maestra';
-import type { Equipo, Parada, Punto, Registro, Usuario } from '../types';
+import {
+  obtenerGrupoConfig,
+  resolverGrupoOperativo,
+} from '../data/gruposOperativos';
+import type { Equipo, Parada, Punto, Registro } from '../types';
 
 type FiltroEquipo = 'todos' | 'faltantes' | 'novedades';
 
 export function Tablero({
-  usuario,
   equipos,
   puntos,
   parada,
   registros,
 }: {
-  usuario: Usuario | null;
   equipos: Equipo[];
   puntos: Punto[];
   parada: Parada | null;
@@ -23,26 +25,15 @@ export function Tablero({
 }) {
   const [filtro, setFiltro] = useState<FiltroEquipo>('todos');
 
-  if (usuario?.rol !== 'admin') {
-    return (
-      <>
-        <a className="back" href="#/">
-          Equipos
-        </a>
-        <h1>Acceso restringido</h1>
-        <p className="sub">El tablero es solo para administradores.</p>
-      </>
-    );
-  }
-
   if (!parada) {
     return (
       <>
-        <a className="back" href="#/admin">
-          Admin
-        </a>
-        <h1>Tablero</h1>
+        <p className="eyebrow">PARADA L1</p>
+        <h1>Tablero general</h1>
         <p className="sub">No hay ninguna parada abierta en este momento.</p>
+        <a className="btn" href="#/historial">
+          Ver historial de paradas
+        </a>
       </>
     );
   }
@@ -126,10 +117,8 @@ export function Tablero({
 
   return (
     <>
-      <a className="back" href="#/admin">
-        Admin
-      </a>
-      <h1>Tablero en vivo</h1>
+      <p className="eyebrow">PARADA L1 · VISTA GENERAL DE MÁQUINAS</p>
+      <h1>Tablero</h1>
       <p className="sub">Parada abierta: {parada.nombre}</p>
 
       <div className="card">
@@ -198,6 +187,7 @@ export function Tablero({
       {equiposFiltrados.length ? (
         equiposFiltrados.map(({ equipo, stats, pct }) => {
           const pctRed = Math.round(pct);
+          const grupo = obtenerGrupoConfig(resolverGrupoOperativo(equipo));
           return (
             <a
               key={equipo.clave}
@@ -213,6 +203,10 @@ export function Tablero({
               <div className="prog" aria-hidden="true">
                 <i style={{ width: `${pctRed}%` }} />
               </div>
+              <small>
+                {grupo ? `Grupo: ${grupo.nombre} · ` : ''}
+                Sector físico: {equipo.sector}
+              </small>
               <small>
                 {stats.novedades} con novedad · {stats.pendientes} pendientes
               </small>

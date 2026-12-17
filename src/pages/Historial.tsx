@@ -38,9 +38,7 @@ export function Historial({
 
   return (
     <>
-      <a className="back" href="#/">
-        Equipos
-      </a>
+      <p className="eyebrow">PARADA L1</p>
       <h1>Historial</h1>
       <p className="sub">Paradas de Planta L1</p>
 

@@ -68,18 +68,10 @@ export function BarraEstado({
               Instalar
             </button>
           ) : null}
-          <a className="link-min" href="#/historial">
-            Historial
-          </a>
           {usuario?.rol === 'admin' ? (
-            <>
-              <a className="link-min" href="#/tablero">
-                Tablero
-              </a>
-              <a className="link-min" href="#/admin">
-                Admin
-              </a>
-            </>
+            <a className="link-min" href="#/admin">
+              Admin
+            </a>
           ) : null}
           <button type="button" className="link-min" onClick={onCerrarSesion}>
             Salir

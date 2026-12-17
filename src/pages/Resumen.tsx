@@ -5,6 +5,11 @@ import {
   filtrarPuntosParaVista,
   formatearFechaCorta,
 } from '../data/maestra';
+import {
+  obtenerGrupoConfig,
+  resolverGrupoOperativo,
+  type GrupoOperativoId,
+} from '../data/gruposOperativos';
 import type { Equipo, Parada, Punto, Registro } from '../types';
 import { exportarResumenExcel } from '../utils/exportarExcel';
 
@@ -26,7 +31,8 @@ export function Resumen({
   parada,
   registros,
   soloLectura = false,
-  rutaVolver = '#/',
+  rutaVolver,
+  grupoId,
 }: {
   equipos: Equipo[];
   puntos: Punto[];
@@ -34,12 +40,17 @@ export function Resumen({
   registros: Record<string, Registro>;
   soloLectura?: boolean;
   rutaVolver?: string;
+  grupoId?: GrupoOperativoId;
 }) {
   const [mensaje, setMensaje] = useState('');
   const [mostrarTsv, setMostrarTsv] = useState(false);
   const tsvRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
+  const grupo = grupoId ? obtenerGrupoConfig(grupoId) : null;
+  const equiposVisibles = grupo
+    ? equipos.filter((eq) => resolverGrupoOperativo(eq) === grupo.id)
+    : equipos;
+  const puntosPorEquipo = agruparPuntosPorEquipo(equiposVisibles, puntos);
 
   let revisados = 0;
   let novedades = 0;
@@ -56,7 +67,7 @@ export function Resumen({
     'ID\tEquipo\tComponente\tEstado\tAcción\tDescripción\tCód. repuesto\tRepuesto\tCant.\tPendiente\tDetalle pendiente\tHora\tOperario',
   ];
 
-  for (const eq of equipos) {
+  for (const eq of equiposVisibles) {
     const pts = filtrarPuntosParaVista(
       puntosPorEquipo[eq.clave] || [],
       registros
@@ -126,10 +137,12 @@ export function Resumen({
   function descargarExcel() {
     try {
       exportarResumenExcel({
-        equipos,
+        equipos: equiposVisibles,
         puntos,
         registros,
-        paradaNombre: parada?.nombre,
+        paradaNombre: grupo
+          ? `${parada?.nombre || 'L1'}_${grupo.id}`
+          : parada?.nombre,
       });
       setMensaje('Excel guardado.');
     } catch {
@@ -167,13 +180,20 @@ export function Resumen({
   }
 
   const fechaCierre = formatearFechaCorta(parada?.cerradaEn);
+  const destinoVolver =
+    rutaVolver || (grupo ? `#/grupo/${grupo.id}` : '#/');
+  const textoVolver = esSoloLectura
+    ? 'Historial'
+    : grupo
+    ? grupo.nombre
+    : 'Centro de Trabajo';
 
   return (
     <>
-      <a className="back" href={rutaVolver}>
-        {esSoloLectura ? 'Historial' : 'Equipos'}
+      <a className="back" href={destinoVolver}>
+        {textoVolver}
       </a>
-      <h1>Resumen</h1>
+      <h1>{grupo ? `Novedades · ${grupo.nombre}` : 'Resumen general'}</h1>
       <p className="sub">
         {parada
           ? `Parada ${parada.nombre}${
@@ -234,6 +254,12 @@ export function Resumen({
       </button>
 
       {mostrarTsv ? <textarea ref={tsvRef} readOnly value={textoTsv} /> : null}
+
+      {grupo ? (
+        <a className="btn" href="#/resumen">
+          Ver resumen general de toda la parada
+        </a>
+      ) : null}
 
       <p className="note" role="status">
         {mensaje}

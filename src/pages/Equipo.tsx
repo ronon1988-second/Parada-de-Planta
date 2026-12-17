@@ -10,6 +10,10 @@ import {
   formatearSap,
 } from '../data/maestra';
 import {
+  obtenerGrupoConfig,
+  resolverGrupoOperativo,
+} from '../data/gruposOperativos';
+import {
   borrarRegistro,
   guardarRegistro,
   guardarRegistrosEnLote,
@@ -31,7 +35,7 @@ export function Equipo({
   registros,
   pendientesHeredados = {},
   soloLectura = false,
-  rutaVolver = '#/',
+  rutaVolver,
 }: {
   clave: string;
   equipos: EquipoTipo[];
@@ -76,6 +80,9 @@ export function Equipo({
   }
 
   const esSoloLectura = soloLectura || parada.estado === 'cerrada';
+  const grupo = obtenerGrupoConfig(resolverGrupoOperativo(equipo));
+  const destinoVolver =
+    rutaVolver || (grupo ? `#/grupo/${grupo.id}` : '#/');
   const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
   const pts = filtrarPuntosParaVista(
     puntosPorEquipo[equipo.clave] || [],
@@ -149,12 +156,18 @@ export function Equipo({
 
   return (
     <>
-      <a className="back" href={rutaVolver}>
-        {esSoloLectura ? 'Volver al resumen' : 'Equipos'}
+      <a className="back" href={destinoVolver}>
+        {esSoloLectura
+          ? 'Volver al resumen'
+          : grupo
+          ? grupo.nombre
+          : 'Centro de Trabajo'}
       </a>
       <h1>{equipo.nombre}</h1>
       <p className="sub">
-        {formatearSap(equipo)}, {s.total} puntos
+        {grupo ? `Grupo: ${grupo.nombre} · ` : ''}
+        Sector físico: {equipo.sector} · {formatearSap(equipo)}, {s.total}{' '}
+        puntos
       </p>
 
       {esSoloLectura ? (
@@ -240,7 +253,7 @@ export function Equipo({
       </div>
 
       {!esSoloLectura ? (
-        <div className="bar">
+        <div style={{ marginTop: '14px' }}>
           {faltantes > 0 ? (
             <button
               type="button"
@@ -255,14 +268,15 @@ export function Equipo({
               <p className="bar-ok">
                 Equipo completo ({s.revisados} de {s.total})
               </p>
-              <div
-                className="acts"
-                style={{ maxWidth: '528px', margin: '0 auto' }}
-              >
-                <a className="btn" style={{ margin: 0 }} href={rutaVolver}>
-                  Volver a equipos
+              <div className="acts" style={{ marginTop: 0 }}>
+                <a className="btn" style={{ margin: 0 }} href={destinoVolver}>
+                  Volver a {grupo ? grupo.nombre : 'equipos'}
                 </a>
-                <a className="btn pri" style={{ margin: 0 }} href="#/resumen">
+                <a
+                  className="btn pri"
+                  style={{ margin: 0 }}
+                  href={grupo ? `#/resumen/${grupo.id}` : '#/resumen'}
+                >
                   Ir al resumen
                 </a>
               </div>

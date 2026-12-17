@@ -54,7 +54,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 400 16px/1.4 Barlow, system-ui, Arial, sans-serif;
-  padding-bottom: 96px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 .wrap {
   max-width: 560px;
@@ -643,6 +643,96 @@ select {
   background: var(--bad);
   border-color: var(--bad);
   color: #fff;
+}
+.eyebrow {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--mut);
+  text-transform: uppercase;
+}
+.ct-hero {
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.ct-meta {
+  display: block;
+  color: var(--mut);
+  margin-top: 8px;
+}
+.ct-grupo {
+  display: block;
+  text-decoration: none;
+  background: var(--surf);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  min-height: 52px;
+}
+.ct-grupo:hover,
+.ct-grupo:focus-visible {
+  border-color: var(--act);
+}
+.ct-grupo small {
+  display: block;
+  color: var(--mut);
+  margin-top: 6px;
+}
+.eq-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.badge.warn {
+  background: var(--warnbg);
+  color: var(--warn);
+}
+.bnav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  background: var(--surf);
+  border-top: 1px solid var(--line);
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.bnav-grid {
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.bnav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  text-decoration: none;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+.bnav-item.on {
+  background: var(--warnbg);
+  border-color: var(--act);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 @media print {

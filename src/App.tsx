@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { AvisoActualizacion } from './components/AvisoActualizacion';
 import { BarraEstado } from './components/BarraEstado';
+import {
+  BarraNavegacion,
+  type TabPrincipal,
+} from './components/BarraNavegacion';
 import { useAuth } from './hooks/useAuth';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { useDatosPlanta } from './hooks/useRegistros';
@@ -9,11 +13,16 @@ import { AdminMaestra } from './pages/AdminMaestra';
 import { CodigoQR } from './pages/CodigoQR';
 import { Equipo } from './pages/Equipo';
 import { EsperaAprobacion } from './pages/EsperaAprobacion';
+import { GrupoTrabajo } from './pages/GrupoTrabajo';
 import { DetalleParadaCerrada, Historial } from './pages/Historial';
 import { Inicio } from './pages/Inicio';
 import { Login } from './pages/Login';
 import { Resumen } from './pages/Resumen';
 import { Tablero } from './pages/Tablero';
+import {
+  obtenerGrupoConfig,
+  type GrupoOperativoId,
+} from './data/gruposOperativos';
 
 const DESTINO_KEY = 'parada-l1-destino';
 
@@ -45,7 +54,8 @@ function limpiarDestinoGuardado() {
 
 type Ruta =
   | { vista: 'inicio' }
-  | { vista: 'resumen' }
+  | { vista: 'grupo'; grupoId: string }
+  | { vista: 'resumen'; grupoId?: GrupoOperativoId }
   | { vista: 'admin' }
   | { vista: 'tablero' }
   | { vista: 'qr' }
@@ -58,6 +68,15 @@ function parsearRuta(hash: string): Ruta {
   const limpio = (hash || '').replace(/^#\/?/, '');
   if (!limpio) return { vista: 'inicio' };
   if (limpio === 'resumen') return { vista: 'resumen' };
+  if (limpio.startsWith('resumen/')) {
+    const id = decodeURIComponent(limpio.slice('resumen/'.length));
+    const cfg = obtenerGrupoConfig(id);
+    return cfg ? { vista: 'resumen', grupoId: cfg.id } : { vista: 'resumen' };
+  }
+  if (limpio.startsWith('grupo/')) {
+    const grupoId = decodeURIComponent(limpio.slice('grupo/'.length));
+    return { vista: 'grupo', grupoId };
+  }
   if (limpio === 'admin') return { vista: 'admin' };
   if (limpio === 'tablero') return { vista: 'tablero' };
   if (limpio === 'qr') return { vista: 'qr' };
@@ -166,6 +185,12 @@ export default function App() {
 
   const ruta = parsearRuta(hash);
   const esAncho = ruta.vista === 'qr' || ruta.vista === 'tablero';
+  const tabActiva: TabPrincipal =
+    ruta.vista === 'tablero'
+      ? 'tablero'
+      : ruta.vista === 'historial' || ruta.vista === 'historial-detalle'
+      ? 'historial'
+      : 'centro';
 
   return (
     <main className={`wrap ${esAncho ? 'wide' : ''}`}>
@@ -199,7 +224,6 @@ export default function App() {
         />
       ) : ruta.vista === 'tablero' ? (
         <Tablero
-          usuario={usuario}
           equipos={equipos}
           puntos={puntos}
           parada={paradaAbierta}
@@ -228,12 +252,23 @@ export default function App() {
           registros={registros}
           pendientesHeredados={pendientesHeredados}
         />
+      ) : ruta.vista === 'grupo' ? (
+        <GrupoTrabajo
+          grupoId={ruta.grupoId}
+          usuario={usuario}
+          equipos={equipos}
+          puntos={puntos}
+          parada={paradaAbierta}
+          cargandoMaestra={cargandoMaestra}
+          registros={registros}
+        />
       ) : ruta.vista === 'resumen' ? (
         <Resumen
           equipos={equipos}
           puntos={puntos}
           parada={paradaAbierta}
           registros={registros}
+          grupoId={ruta.grupoId}
         />
       ) : (
         <Inicio
@@ -245,6 +280,8 @@ export default function App() {
           registros={registros}
         />
       )}
+
+      <BarraNavegacion tabActiva={tabActiva} />
     </main>
   );
 }

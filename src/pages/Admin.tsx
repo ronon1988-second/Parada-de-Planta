@@ -185,7 +185,7 @@ export function Admin({
   return (
     <>
       <a className="back" href="#/">
-        Equipos
+        Centro de Trabajo
       </a>
       <h1>Administrador</h1>
       <p className="sub">Tablero, QR, ciclo de parada, usuarios y maestra</p>
