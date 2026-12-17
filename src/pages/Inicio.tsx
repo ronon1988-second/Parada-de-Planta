@@ -1,7 +1,6 @@
 import {
   GRUPOS_OPERATIVOS,
   calcularEstadisticasGrupo,
-  obtenerIntegrantesGrupo,
 } from '../data/gruposOperativos';
 import {
   agruparPuntosPorEquipo,
@@ -28,7 +27,7 @@ export function Inicio({
     return (
       <>
         <p className="eyebrow">PARADA L1</p>
-        <h1>Centro de Trabajo</h1>
+        <h1 className="ct-title">Centro de Trabajo</h1>
         <p className="sub">Cargando equipos...</p>
       </>
     );
@@ -38,7 +37,7 @@ export function Inicio({
     return (
       <>
         <p className="eyebrow">PARADA L1</p>
-        <h1>Centro de Trabajo</h1>
+        <h1 className="ct-title">Centro de Trabajo</h1>
         <p className="sub">
           Todavía no se importó la maestra de equipos y puntos.
         </p>
@@ -55,7 +54,7 @@ export function Inicio({
     return (
       <>
         <p className="eyebrow">PARADA L1</p>
-        <h1>Centro de Trabajo</h1>
+        <h1 className="ct-title">Centro de Trabajo</h1>
         <p className="sub">
           No hay ninguna parada abierta en este momento. Las paradas cerradas
           quedan en solo lectura en el historial.
@@ -101,28 +100,25 @@ export function Inicio({
 
   return (
     <>
-      <p className="eyebrow">PARADA L1</p>
-      <h1>Centro de Trabajo</h1>
-      <p className="sub">
-        Parada activa: <b>{parada.nombre}</b> · Seleccioná tu grupo operativo
-      </p>
+      <p className="eyebrow">PARADA L1 · {parada.nombre}</p>
+      <h1 className="ct-title">Centro de Trabajo</h1>
 
       <div className="ct-hero">
         <div className="eqh">
-          <b>Avance general de la parada</b>
+          <b>Avance general</b>
           <span>
-            {porcentajeGlobal}% ({totalRevisados} de {totalPuntos} pts)
+            {porcentajeGlobal}% ({totalRevisados}/{totalPuntos} pts)
           </span>
         </div>
         <div className="prog" aria-hidden="true">
           <i style={{ width: `${porcentajeGlobal}%` }} />
         </div>
         <small className="ct-meta">
-          {totalEquiposCompletos} de {totalEquipos} equipos completos ·{' '}
-          {totalEquiposPendientes} pendientes de revisión
+          {totalEquiposCompletos}/{totalEquipos} equipos completos ·{' '}
+          {totalEquiposPendientes} pendientes
         </small>
 
-        <div className="stats" style={{ marginTop: '12px', marginBottom: 0 }}>
+        <div className="stats compact">
           <div>
             <b>{totalRevisados}</b>
             <span>inspeccionados</span>
@@ -138,10 +134,9 @@ export function Inicio({
         </div>
       </div>
 
-      <h3>Grupos operativos</h3>
+      <h3 className="ct-subhead">Grupos operativos</h3>
 
       {estadisticasPorGrupo.map((sg) => {
-        const integrantes = obtenerIntegrantesGrupo(sg.grupo.id, usuario);
         const ult = sg.ultimaActividad;
         const fechaUlt = formatearFechaHora(ult?.actualizadoEn);
 
@@ -153,39 +148,31 @@ export function Inicio({
           >
             <div className="eqh">
               <b>{sg.grupo.nombre}</b>
-              <span>{sg.porcentajeInspeccion}%</span>
+              <span>
+                {sg.porcentajeInspeccion}% ({sg.revisados}/{sg.totalPuntos})
+              </span>
             </div>
 
             <div className="prog" aria-hidden="true">
               <i style={{ width: `${sg.porcentajeInspeccion}%` }} />
             </div>
 
-            <div className="eq-meta-row">
-              <span className="badge">
-                Integrantes: {integrantes.join(' · ')}
-              </span>
-              <span className="badge">
-                {sg.revisados} de {sg.totalPuntos} puntos
-              </span>
-            </div>
-
             <small>
-              Equipos: {sg.equiposCompletos} completos · {sg.equiposPendientes}{' '}
-              pendientes (de {sg.equipos.length})
+              Equipos: {sg.equiposCompletos}/{sg.equipos.length} completos ·{' '}
+              {sg.equiposPendientes} pendientes
             </small>
 
             <small>
-              Novedades: {sg.novedades} registradas · {sg.pendientesResolucion}{' '}
-              pendientes de resolución
+              Novedades: {sg.novedades} · Pendientes: {sg.pendientesResolucion}
             </small>
 
             {ult ? (
               <small>
-                Última actividad: {ult.nombre} en {ult.equipoNombre}
-                {fechaUlt ? ` · ${fechaUlt}` : ''}
+                Última: {ult.nombre} en {ult.equipoNombre}
+                {fechaUlt ? ` (${fechaUlt})` : ''}
               </small>
             ) : (
-              <small>Sin actividad registrada todavía en esta parada</small>
+              <small>Sin actividad registrada todavía</small>
             )}
           </a>
         );

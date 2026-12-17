@@ -645,24 +645,55 @@ select {
   color: #fff;
 }
 .eyebrow {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin: 0;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--mut);
   text-transform: uppercase;
 }
+.ct-title {
+  font-size: 26px;
+  margin: 2px 0 10px;
+}
+.ct-subhead {
+  margin: 10px 0 6px;
+  font-size: 14px;
+}
 .ct-hero {
   background: var(--surf);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.ct-hero .eqh b {
+  font-size: 19px;
+}
+.ct-hero .prog {
+  height: 9px;
+  margin-top: 6px;
 }
 .ct-meta {
   display: block;
   color: var(--mut);
+  font-size: 13px;
+  margin-top: 6px;
+}
+.stats.compact {
+  gap: 6px;
   margin-top: 8px;
+  margin-bottom: 0;
+}
+.stats.compact div {
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.stats.compact b {
+  font-size: 20px;
+}
+.stats.compact span {
+  font-size: 12px;
 }
 .ct-grupo {
   display: block;
@@ -670,18 +701,30 @@ select {
   background: var(--surf);
   border: 2px solid var(--line);
   border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
   min-height: 52px;
 }
 .ct-grupo:hover,
 .ct-grupo:focus-visible {
   border-color: var(--act);
 }
+.ct-grupo .eqh b {
+  font-size: 18px;
+}
+.ct-grupo .eqh span {
+  font-size: 14px;
+}
+.ct-grupo .prog {
+  height: 8px;
+  margin-top: 6px;
+}
 .ct-grupo small {
   display: block;
   color: var(--mut);
-  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+  margin-top: 4px;
 }
 .eq-meta-row {
   display: flex;
