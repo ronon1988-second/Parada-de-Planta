@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type { Equipo, Punto, Registro } from '../types';
 import {
   LINEA,
@@ -17,7 +16,7 @@ function fechaDesdeRegistro(
   return '';
 }
 
-export function exportarResumenExcel({
+export async function exportarResumenExcel({
   equipos,
   puntos,
   registros,
@@ -28,6 +27,7 @@ export function exportarResumenExcel({
   registros: Record<string, Registro>;
   paradaNombre?: string;
 }) {
+  const XLSX = await import('xlsx');
   const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
 
   const resumen: (string | number)[][] = [

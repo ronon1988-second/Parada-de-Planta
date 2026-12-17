@@ -43,6 +43,7 @@ export function Resumen({
   grupoId?: GrupoOperativoId;
 }) {
   const [mensaje, setMensaje] = useState('');
+  const [exportandoExcel, setExportandoExcel] = useState(false);
   const [mostrarTsv, setMostrarTsv] = useState(false);
   const tsvRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -134,9 +135,11 @@ export function Resumen({
   const textoTsv = lineasTsv.join('\n');
   const esSoloLectura = soloLectura || parada?.estado === 'cerrada';
 
-  function descargarExcel() {
+  async function descargarExcel() {
+    setExportandoExcel(true);
+    setMensaje('');
     try {
-      exportarResumenExcel({
+      await exportarResumenExcel({
         equipos: equiposVisibles,
         puntos,
         registros,
@@ -149,6 +152,8 @@ export function Resumen({
       setMensaje(
         'No se pudo guardar el Excel. Usá Copiar para pegar en Excel.'
       );
+    } finally {
+      setExportandoExcel(false);
     }
   }
 
@@ -236,8 +241,13 @@ export function Resumen({
         <p className="sub">Todavía no hay novedades cargadas.</p>
       )}
 
-      <button type="button" className="btn pri" onClick={descargarExcel}>
-        Descargar resumen en Excel
+      <button
+        type="button"
+        className="btn pri"
+        disabled={exportandoExcel}
+        onClick={() => void descargarExcel()}
+      >
+        {exportandoExcel ? 'Generando Excel...' : 'Descargar resumen en Excel'}
       </button>
 
       <button type="button" className="btn" onClick={() => void copiarTsv()}>
