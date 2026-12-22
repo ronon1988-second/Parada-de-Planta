@@ -83,7 +83,7 @@ service cloud.firestore {
 
     function isValidEquipo(data, clave) {
       return data.keys().hasAll(['clave', 'nombre', 'sector', 'planta', 'sapCodigo', 'sapCruce', 'orden'])
-        && data.keys().hasOnly(['clave', 'nombre', 'sector', 'planta', 'sapCodigo', 'sapCruce', 'orden'])
+        && data.keys().hasOnly(['clave', 'nombre', 'sector', 'planta', 'sapCodigo', 'sapCruce', 'orden', 'grupoId'])
         && data.clave == clave
         && data.clave is string && data.clave.size() > 0 && data.clave.size() <= 32
         && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 120
@@ -91,7 +91,19 @@ service cloud.firestore {
         && data.planta is string && data.planta.size() > 0 && data.planta.size() <= 60
         && (data.sapCodigo == null || data.sapCodigo is number)
         && data.sapCruce in ['Directo', 'A confirmar', 'Sin código SAP']
-        && data.orden is number;
+        && data.orden is number
+        && (!('grupoId' in data) || data.grupoId == null || (data.grupoId is string && data.grupoId.size() > 0 && data.grupoId.size() <= 40 && data.grupoId.matches('^[a-zA-Z0-9_\\-]+$')));
+    }
+
+    function isValidGrupo(data, grupoId) {
+      return data.keys().hasAll(['id', 'nombre', 'descripcion', 'integrantesTexto', 'orden'])
+        && data.keys().hasOnly(['id', 'nombre', 'descripcion', 'integrantesTexto', 'orden'])
+        && data.id == grupoId
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 40 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 80
+        && data.descripcion is string && data.descripcion.size() <= 240
+        && data.integrantesTexto is string && data.integrantesTexto.size() <= 200
+        && data.orden is number && data.orden >= 0;
     }
 
     function isValidPunto(data, puntoId) {
@@ -173,6 +185,13 @@ service cloud.firestore {
       allow get: if usuarioActivo();
       allow list: if usuarioActivo();
       allow create, update: if esAdmin() && isValidId(clave) && isValidEquipo(incoming(), clave);
+      allow delete: if false;
+    }
+
+    match /grupos/{grupoId} {
+      allow get: if usuarioActivo();
+      allow list: if usuarioActivo();
+      allow create, update: if esAdmin() && isValidId(grupoId) && isValidGrupo(incoming(), grupoId);
       allow delete: if false;
     }
 

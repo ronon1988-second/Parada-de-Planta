@@ -23,9 +23,23 @@
         "planta": { "type": "string", "minLength": 1, "maxLength": 60 },
         "sapCodigo": { "type": "number" },
         "sapCruce": { "type": "string", "enum": ["Directo", "A confirmar", "Sin código SAP"] },
-        "orden": { "type": "number" }
+        "orden": { "type": "number" },
+        "grupoId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$", "maxLength": 40 }
       },
       "required": ["clave", "nombre", "sector", "planta", "sapCruce", "orden"]
+    },
+    "GrupoOperativo": {
+      "title": "GrupoOperativo",
+      "description": "Grupo operativo configurable para organizar equipos en el Centro de Trabajo sin alterar el sector físico.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$", "maxLength": 40 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "descripcion": { "type": "string", "maxLength": 240 },
+        "integrantesTexto": { "type": "string", "maxLength": 200 },
+        "orden": { "type": "number" }
+      },
+      "required": ["id", "nombre", "descripcion", "integrantesTexto", "orden"]
     },
     "Punto": {
       "title": "Punto",
@@ -88,7 +102,11 @@
     },
     "/equipos/{clave}": {
       "schema": { "$ref": "#/entities/Equipo" },
-      "description": "Catálogo maestro de los 20 equipos de Línea 1."
+      "description": "Catálogo maestro de equipos de Línea 1."
+    },
+    "/grupos/{grupoId}": {
+      "schema": { "$ref": "#/entities/GrupoOperativo" },
+      "description": "Grupos operativos configurables para el Centro de Trabajo."
     },
     "/puntos/{id}": {
       "schema": { "$ref": "#/entities/Punto" },

@@ -23,6 +23,7 @@ import { Resumen } from './pages/Resumen';
 import { Tablero } from './pages/Tablero';
 import {
   obtenerGrupoConfig,
+  type GrupoOperativoConfig,
   type GrupoOperativoId,
 } from './data/gruposOperativos';
 
@@ -66,13 +67,16 @@ type Ruta =
   | { vista: 'historial-detalle'; paradaId: string }
   | { vista: 'equipo'; clave: string };
 
-function parsearRuta(hash: string): Ruta {
+function parsearRuta(
+  hash: string,
+  grupos: GrupoOperativoConfig[]
+): Ruta {
   const limpio = (hash || '').replace(/^#\/?/, '');
   if (!limpio) return { vista: 'inicio' };
   if (limpio === 'resumen') return { vista: 'resumen' };
   if (limpio.startsWith('resumen/')) {
     const id = decodeURIComponent(limpio.slice('resumen/'.length));
-    const cfg = obtenerGrupoConfig(id);
+    const cfg = obtenerGrupoConfig(id, grupos);
     return cfg ? { vista: 'resumen', grupoId: cfg.id } : { vista: 'resumen' };
   }
   if (limpio.startsWith('grupo/')) {
@@ -115,6 +119,7 @@ export default function App() {
   const {
     equipos,
     puntos,
+    gruposOperativos,
     paradas,
     usuarios,
     paradaAbierta,
@@ -192,7 +197,7 @@ export default function App() {
     );
   }
 
-  const ruta = parsearRuta(hash);
+  const ruta = parsearRuta(hash, gruposOperativos);
   const esAncho = ruta.vista === 'qr' || ruta.vista === 'tablero';
   const tabActiva: TabPrincipal =
     ruta.vista === 'tablero'
@@ -235,13 +240,19 @@ export default function App() {
         <Tablero
           equipos={equipos}
           puntos={puntos}
+          grupos={gruposOperativos}
           parada={paradaAbierta}
           registros={registros}
         />
       ) : ruta.vista === 'qr' ? (
         <CodigoQR usuario={usuario} equipos={equipos} />
       ) : ruta.vista === 'maestra' ? (
-        <AdminMaestra usuario={usuario} equipos={equipos} puntos={puntos} />
+        <AdminMaestra
+          usuario={usuario}
+          equipos={equipos}
+          puntos={puntos}
+          grupos={gruposOperativos}
+        />
       ) : ruta.vista === 'historial' ? (
         <Historial paradas={paradas} usuario={usuario} />
       ) : ruta.vista === 'historial-detalle' ? (
@@ -257,6 +268,7 @@ export default function App() {
           clave={ruta.clave}
           equipos={equipos}
           puntos={puntos}
+          grupos={gruposOperativos}
           parada={paradaAbierta}
           registros={registros}
           pendientesHeredados={pendientesHeredados}
@@ -267,6 +279,7 @@ export default function App() {
           usuario={usuario}
           equipos={equipos}
           puntos={puntos}
+          grupos={gruposOperativos}
           parada={paradaAbierta}
           cargandoMaestra={cargandoMaestra}
           registros={registros}
@@ -275,6 +288,7 @@ export default function App() {
         <Resumen
           equipos={equipos}
           puntos={puntos}
+          grupos={gruposOperativos}
           parada={paradaAbierta}
           registros={registros}
           grupoId={ruta.grupoId}
@@ -284,6 +298,7 @@ export default function App() {
           usuario={usuario}
           equipos={equipos}
           puntos={puntos}
+          grupos={gruposOperativos}
           parada={paradaAbierta}
           cargandoMaestra={cargandoMaestra}
           registros={registros}

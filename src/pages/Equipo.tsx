@@ -10,8 +10,10 @@ import {
   formatearSap,
 } from '../data/maestra';
 import {
+  GRUPOS_OPERATIVOS,
   obtenerGrupoConfig,
   resolverGrupoOperativo,
+  type GrupoOperativoConfig,
 } from '../data/gruposOperativos';
 import {
   borrarRegistro,
@@ -31,6 +33,7 @@ export function Equipo({
   clave,
   equipos,
   puntos,
+  grupos = GRUPOS_OPERATIVOS,
   parada,
   registros,
   pendientesHeredados = {},
@@ -40,6 +43,7 @@ export function Equipo({
   clave: string;
   equipos: EquipoTipo[];
   puntos: Punto[];
+  grupos?: GrupoOperativoConfig[];
   parada: Parada | null;
   registros: Record<string, Registro>;
   pendientesHeredados?: Record<string, PendienteHeredadoInfo>;
@@ -80,7 +84,10 @@ export function Equipo({
   }
 
   const esSoloLectura = soloLectura || parada.estado === 'cerrada';
-  const grupo = obtenerGrupoConfig(resolverGrupoOperativo(equipo));
+  const grupo = obtenerGrupoConfig(
+    resolverGrupoOperativo(equipo, grupos),
+    grupos
+  );
   const destinoVolver =
     rutaVolver || (grupo ? `#/grupo/${grupo.id}` : '#/');
   const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);

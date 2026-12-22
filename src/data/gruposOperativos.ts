@@ -2,6 +2,7 @@ import type { Timestamp } from 'firebase/firestore';
 import type {
   Equipo,
   EstadoPunto,
+  GrupoOperativo,
   Punto,
   Registro,
   Usuario,
@@ -12,7 +13,7 @@ import {
   timestampAMs,
 } from './maestra';
 
-export type GrupoOperativoId = 'envasado' | 'laminado-horneado';
+export type GrupoOperativoId = string;
 
 export interface GrupoOperativoConfig {
   id: GrupoOperativoId;
@@ -20,6 +21,8 @@ export interface GrupoOperativoConfig {
   descripcion: string;
   integrantesFijos: string[];
   incluyeUsuarioActual: boolean;
+  orden: number;
+  integrantesTexto?: string;
 }
 
 export const GRUPOS_OPERATIVOS: GrupoOperativoConfig[] = [
@@ -30,21 +33,64 @@ export const GRUPOS_OPERATIVOS: GrupoOperativoConfig[] = [
       'Envasadoras Modulus, Alipack y Masipack, sus cargadores, robot y final de línea / armadora de cajas.',
     integrantesFijos: ['Beto'],
     incluyeUsuarioActual: true,
+    orden: 1,
+    integrantesTexto: 'Beto',
   },
   {
     id: 'laminado-horneado',
     nombre: 'Laminado y Horneado',
-    descripcion: 'Creadora, calibres, plegadora, moldes, hornos, curvas y resto de línea.',
+    descripcion:
+      'Creadora, calibres, plegadora, moldes, hornos, curvas y resto de línea.',
     integrantesFijos: ['Adrián', 'Braian'],
     incluyeUsuarioActual: false,
+    orden: 2,
+    integrantesTexto: 'Adrián, Braian',
   },
 ];
 
+function parsearIntegrantes(texto: string): string[] {
+  return (texto || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Combina los grupos operativos base con los guardados en Firestore.
+ * Si un grupo base fue editado en Firestore, prevalecen sus datos nuevos.
+ */
+export function combinarGruposOperativos(
+  gruposFirestore: GrupoOperativo[]
+): GrupoOperativoConfig[] {
+  const mapa = new Map<string, GrupoOperativoConfig>();
+
+  for (const base of GRUPOS_OPERATIVOS) {
+    mapa.set(base.id, base);
+  }
+
+  for (const g of gruposFirestore) {
+    const base = mapa.get(g.id);
+    const integrantes = parsearIntegrantes(g.integrantesTexto);
+    mapa.set(g.id, {
+      id: g.id,
+      nombre: g.nombre,
+      descripcion: g.descripcion || '',
+      integrantesFijos: integrantes,
+      incluyeUsuarioActual: base ? base.incluyeUsuarioActual : false,
+      orden: typeof g.orden === 'number' ? g.orden : 99,
+      integrantesTexto: g.integrantesTexto || '',
+    });
+  }
+
+  return Array.from(mapa.values()).sort((a, b) => a.orden - b.orden);
+}
+
 export function obtenerGrupoConfig(
-  id?: string | null
+  id?: string | null,
+  grupos: GrupoOperativoConfig[] = GRUPOS_OPERATIVOS
 ): GrupoOperativoConfig | null {
   if (!id) return null;
-  return GRUPOS_OPERATIVOS.find((g) => g.id === id) || null;
+  return grupos.find((g) => g.id === id) || null;
 }
 
 function normalizarTexto(texto: string): string {
@@ -84,12 +130,7 @@ const CLAVES_LAMINADO_HORNEADO = new Set([
   'API',
 ]);
 
-/**
- * Asocia cada equipo real de la maestra a uno de los dos grupos operativos
- * sin modificar ni reemplazar su sector físico original (`equipo.sector`).
- * Prioriza el nombre real de la máquina sobre claves cortas (ej. MOD o CAR).
- */
-export function resolverGrupoOperativo(equipo: Equipo): GrupoOperativoId {
+function resolverGrupoAutomatico(equipo: Equipo): string {
   const clave = (equipo.clave || '').toUpperCase().trim();
   const nombre = normalizarTexto(equipo.nombre || '');
   const sector = normalizarTexto(equipo.sector || '');
@@ -100,7 +141,6 @@ export function resolverGrupoOperativo(equipo: Equipo): GrupoOperativoId {
     nombre.includes('vapores') ||
     nombre.includes('enfriamiento');
 
-  // 1. Reglas explícitas por nombre de máquina
   if (
     !esHorno &&
     (nombre.includes('modulus') ||
@@ -148,7 +188,6 @@ export function resolverGrupoOperativo(equipo: Equipo): GrupoOperativoId {
     return 'laminado-horneado';
   }
 
-  // 2. Clasificación por sector físico si el nombre no fue concluyente
   if (
     sector.includes('envas') ||
     sector.includes('empaq') ||
@@ -170,7 +209,6 @@ export function resolverGrupoOperativo(equipo: Equipo): GrupoOperativoId {
     return 'laminado-horneado';
   }
 
-  // 3. Respaldo por clave solo si ni nombre ni sector alcanzaron
   if (CLAVES_ENVASADO.has(clave) || texto.includes('env')) {
     return 'envasado';
   }
@@ -181,32 +219,76 @@ export function resolverGrupoOperativo(equipo: Equipo): GrupoOperativoId {
   return 'laminado-horneado';
 }
 
+/**
+ * Asocia cada equipo a un grupo operativo sin modificar su sector físico (`equipo.sector`).
+ * Si el equipo tiene `grupoId` asignado manualmente y ese grupo existe, prevalece sobre la regla automática.
+ */
+export function resolverGrupoOperativo(
+  equipo: Equipo,
+  grupos: GrupoOperativoConfig[] = GRUPOS_OPERATIVOS
+): GrupoOperativoId {
+  if (equipo.grupoId && grupos.some((g) => g.id === equipo.grupoId)) {
+    return equipo.grupoId;
+  }
+
+  const auto = resolverGrupoAutomatico(equipo);
+  if (grupos.some((g) => g.id === auto)) {
+    return auto;
+  }
+
+  return grupos[0]?.id || auto;
+}
+
 export function obtenerIntegrantesGrupo(
   grupoId: GrupoOperativoId,
-  usuario: Usuario | null
+  usuario: Usuario | null,
+  grupos: GrupoOperativoConfig[] = GRUPOS_OPERATIVOS
 ): string[] {
+  const cfg = obtenerGrupoConfig(grupoId, grupos);
   const nombreUsuario = (usuario?.nombre || '').trim();
   const norm = normalizarTexto(nombreUsuario);
 
-  if (grupoId === 'envasado') {
-    if (!nombreUsuario) {
-      return ['Beto', 'Usuario actual en turno'];
+  if (cfg && grupoId !== 'envasado' && grupoId !== 'laminado-horneado') {
+    if (cfg.integrantesFijos.length) {
+      return cfg.integrantesFijos.map((nombre) => {
+        const n = normalizarTexto(nombre);
+        return norm && n === norm ? `${nombre} (vos)` : nombre;
+      });
     }
-    if (norm === 'beto') {
-      return ['Beto (vos)', 'Equipo de Envasado'];
-    }
-    if (norm.includes('adrian') || norm.includes('braian')) {
-      return ['Beto', 'Operario asignado de Envasado'];
-    }
-    return ['Beto', `${nombreUsuario} (vos)`];
+    return nombreUsuario ? [`${nombreUsuario} (vos)`] : ['Sin asignar'];
   }
 
-  const esAdrian = norm.includes('adrian');
-  const esBraian = norm.includes('braian');
-  return [
-    esAdrian ? 'Adrián (vos)' : 'Adrián',
-    esBraian ? 'Braian (vos)' : 'Braian',
-  ];
+  if (grupoId === 'envasado') {
+    const fijos = cfg?.integrantesFijos.length
+      ? cfg.integrantesFijos
+      : ['Beto'];
+    if (fijos.length > 1) {
+      return fijos.map((nombre) =>
+        norm && normalizarTexto(nombre) === norm ? `${nombre} (vos)` : nombre
+      );
+    }
+    const primero = fijos[0];
+    if (!nombreUsuario) {
+      return [primero, 'Usuario actual en turno'];
+    }
+    if (norm === normalizarTexto(primero)) {
+      return [`${primero} (vos)`, 'Equipo de Envasado'];
+    }
+    if (norm.includes('adrian') || norm.includes('braian')) {
+      return [primero, 'Operario asignado de Envasado'];
+    }
+    return [primero, `${nombreUsuario} (vos)`];
+  }
+
+  const lista = cfg?.integrantesFijos.length
+    ? cfg.integrantesFijos
+    : ['Adrián', 'Braian'];
+  return lista.map((nombre) => {
+    const n = normalizarTexto(nombre);
+    return norm && (norm.includes(n) || n.includes(norm))
+      ? `${nombre} (vos)`
+      : nombre;
+  });
 }
 
 export interface ActividadOperarioGrupo {
@@ -242,10 +324,11 @@ export function calcularEstadisticasGrupo(
   grupo: GrupoOperativoConfig,
   equipos: Equipo[],
   puntosPorEquipo: Record<string, Punto[]>,
-  registros: Record<string, Registro>
+  registros: Record<string, Registro>,
+  grupos: GrupoOperativoConfig[] = GRUPOS_OPERATIVOS
 ): EstadisticasGrupo {
   const equiposGrupo = equipos.filter(
-    (eq) => resolverGrupoOperativo(eq) === grupo.id
+    (eq) => resolverGrupoOperativo(eq, grupos) === grupo.id
   );
 
   let totalPuntos = 0;

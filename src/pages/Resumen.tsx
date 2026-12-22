@@ -6,8 +6,10 @@ import {
   formatearFechaCorta,
 } from '../data/maestra';
 import {
+  GRUPOS_OPERATIVOS,
   obtenerGrupoConfig,
   resolverGrupoOperativo,
+  type GrupoOperativoConfig,
   type GrupoOperativoId,
 } from '../data/gruposOperativos';
 import type { Equipo, Parada, Punto, Registro } from '../types';
@@ -28,6 +30,7 @@ function formatearHora(actualizadoEn: Registro['actualizadoEn']): string {
 export function Resumen({
   equipos,
   puntos,
+  grupos = GRUPOS_OPERATIVOS,
   parada,
   registros,
   soloLectura = false,
@@ -36,6 +39,7 @@ export function Resumen({
 }: {
   equipos: Equipo[];
   puntos: Punto[];
+  grupos?: GrupoOperativoConfig[];
   parada: Parada | null;
   registros: Record<string, Registro>;
   soloLectura?: boolean;
@@ -47,9 +51,9 @@ export function Resumen({
   const [mostrarTsv, setMostrarTsv] = useState(false);
   const tsvRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const grupo = grupoId ? obtenerGrupoConfig(grupoId) : null;
+  const grupo = grupoId ? obtenerGrupoConfig(grupoId, grupos) : null;
   const equiposVisibles = grupo
-    ? equipos.filter((eq) => resolverGrupoOperativo(eq) === grupo.id)
+    ? equipos.filter((eq) => resolverGrupoOperativo(eq, grupos) === grupo.id)
     : equipos;
   const puntosPorEquipo = agruparPuntosPorEquipo(equiposVisibles, puntos);
 

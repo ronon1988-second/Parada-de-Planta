@@ -20,6 +20,15 @@ export interface Equipo {
   sapCodigo: number | null;
   sapCruce: SapCruce;
   orden: number;
+  grupoId?: string | null;
+}
+
+export interface GrupoOperativo {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  integrantesTexto: string;
+  orden: number;
 }
 
 export interface Punto {

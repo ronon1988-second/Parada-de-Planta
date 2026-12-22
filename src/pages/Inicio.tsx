@@ -3,6 +3,7 @@ import { obtenerBranding } from '../config/branding';
 import {
   GRUPOS_OPERATIVOS,
   calcularEstadisticasGrupo,
+  type GrupoOperativoConfig,
 } from '../data/gruposOperativos';
 import {
   agruparPuntosPorEquipo,
@@ -14,6 +15,7 @@ export function Inicio({
   usuario,
   equipos,
   puntos,
+  grupos = GRUPOS_OPERATIVOS,
   parada,
   cargandoMaestra,
   registros,
@@ -21,6 +23,7 @@ export function Inicio({
   usuario: Usuario | null;
   equipos: Equipo[];
   puntos: Punto[];
+  grupos?: GrupoOperativoConfig[];
   parada: Parada | null;
   cargandoMaestra: boolean;
   registros: Record<string, Registro>;
@@ -103,8 +106,14 @@ export function Inicio({
   }
 
   const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
-  const estadisticasPorGrupo = GRUPOS_OPERATIVOS.map((grupo) =>
-    calcularEstadisticasGrupo(grupo, equipos, puntosPorEquipo, registros)
+  const estadisticasPorGrupo = grupos.map((grupo) =>
+    calcularEstadisticasGrupo(
+      grupo,
+      equipos,
+      puntosPorEquipo,
+      registros,
+      grupos
+    )
   );
 
   let totalPuntos = 0;

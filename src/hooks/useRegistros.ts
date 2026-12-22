@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { combinarGruposOperativos } from '../data/gruposOperativos';
 import { timestampAMs } from '../data/maestra';
 import {
   configurarContextoRepositorio,
   leerPendientesDeParada,
+  suscribirseAGrupos,
   suscribirseAMaestra,
   suscribirseAParadas,
   suscribirseARegistros,
@@ -10,6 +12,7 @@ import {
 } from '../data/repositorio';
 import type {
   Equipo,
+  GrupoOperativo,
   Parada,
   PendienteHeredadoInfo,
   Punto,
@@ -20,6 +23,7 @@ import type {
 export function useDatosPlanta(usuario: Usuario | null) {
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [puntos, setPuntos] = useState<Punto[]>([]);
+  const [gruposFirestore, setGruposFirestore] = useState<GrupoOperativo[]>([]);
   const [paradas, setParadas] = useState<Parada[]>([]);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cargandoMaestra, setCargandoMaestra] = useState(true);
@@ -47,6 +51,7 @@ export function useDatosPlanta(usuario: Usuario | null) {
     if (!activo) {
       setEquipos([]);
       setPuntos([]);
+      setGruposFirestore([]);
       setParadas([]);
       setCargandoMaestra(false);
       setCargandoParadas(false);
@@ -85,9 +90,15 @@ export function useDatosPlanta(usuario: Usuario | null) {
       setCargandoParadas(false);
     }, onError);
 
+    const unsubGrupos = suscribirseAGrupos(
+      (lista) => setGruposFirestore(lista),
+      () => {}
+    );
+
     return () => {
       unsubMaestra();
       unsubParadas();
+      unsubGrupos();
     };
   }, [activo]);
 
@@ -224,9 +235,15 @@ export function useDatosPlanta(usuario: Usuario | null) {
     return {};
   }, [ultimaParadaCerrada, pendientesParadaAnterior, cargandoParadas, puntos]);
 
+  const gruposOperativos = useMemo(
+    () => combinarGruposOperativos(gruposFirestore),
+    [gruposFirestore]
+  );
+
   return {
     equipos,
     puntos,
+    gruposOperativos,
     paradas,
     usuarios,
     paradaAbierta,

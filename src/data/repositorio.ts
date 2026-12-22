@@ -16,12 +16,14 @@ import {
 import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import type {
   Equipo,
+  GrupoOperativo,
   MaestraJson,
   Parada,
   Punto,
   Registro,
   RegistroInput,
   RolUsuario,
+  SapCruce,
   Usuario,
 } from '../types';
 import { calcularResumenParada, timestampAMs } from './maestra';
@@ -257,6 +259,35 @@ export function suscribirseAMaestra(
     unsubEq();
     unsubPt();
   };
+}
+
+export function suscribirseAGrupos(
+  onGrupos: (grupos: GrupoOperativo[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  const qGrupos = query(collection(db, 'grupos'), orderBy('orden'));
+  return onSnapshot(
+    qGrupos,
+    (snap) => {
+      onGrupos(
+        snap.docs.map((d) => {
+          const data = d.data() as GrupoOperativo;
+          return {
+            ...data,
+            id: data.id || d.id,
+          };
+        })
+      );
+    },
+    (err) => {
+      if (onError) onError(err);
+      try {
+        handleFirestoreError(err, OperationType.LIST, 'grupos');
+      } catch {
+        // Logged
+      }
+    }
+  );
 }
 
 export function suscribirseAParadas(
@@ -609,5 +640,223 @@ export async function agregarPunto(
     return id;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, 'puntos');
+  }
+}
+
+export interface EquipoInput {
+  clave: string;
+  nombre: string;
+  sector: string;
+  planta: string;
+  sapCodigo: string | number | null;
+  sapCruce: SapCruce;
+  grupoId?: string | null;
+}
+
+const SAP_CRUCES_VALIDOS: SapCruce[] = [
+  'Directo',
+  'A confirmar',
+  'Sin código SAP',
+];
+
+function normalizarClaveEquipo(raw: string): string {
+  return (raw || '')
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 32);
+}
+
+function normalizarGrupoId(raw?: string | null): string | null {
+  if (!raw) return null;
+  const limpio = String(raw)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return limpio || null;
+}
+
+function normalizarSapCodigo(
+  valor: string | number | null | undefined
+): number | null {
+  if (valor === null || valor === undefined) return null;
+  const texto = String(valor).trim();
+  if (!texto) return null;
+  const num = Number(texto);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new Error('El código SAP debe ser un número válido.');
+  }
+  return Math.trunc(num);
+}
+
+export async function agregarEquipo(
+  datos: EquipoInput,
+  equiposExistentes: Equipo[]
+): Promise<string> {
+  const clave = normalizarClaveEquipo(datos.clave);
+  if (!clave) {
+    throw new Error(
+      'Ingresá una clave corta válida (solo letras, números, guión o guión bajo).'
+    );
+  }
+  if (equiposExistentes.some((e) => e.clave.toUpperCase() === clave)) {
+    throw new Error(`Ya existe un equipo con la clave "${clave}".`);
+  }
+
+  const nombre = (datos.nombre || '').trim().slice(0, 120);
+  if (!nombre) {
+    throw new Error('Ingresá el nombre del equipo.');
+  }
+
+  const sector = (datos.sector || '').trim().slice(0, 60);
+  if (!sector) {
+    throw new Error('Ingresá o elegí el sector físico.');
+  }
+
+  const planta = (datos.planta || '').trim().slice(0, 60) || 'S/D';
+  const sapCodigo = normalizarSapCodigo(datos.sapCodigo);
+  const sapCruce: SapCruce =
+    sapCodigo === null
+      ? 'Sin código SAP'
+      : SAP_CRUCES_VALIDOS.includes(datos.sapCruce) &&
+        datos.sapCruce !== 'Sin código SAP'
+      ? datos.sapCruce
+      : 'A confirmar';
+  const grupoId = normalizarGrupoId(datos.grupoId);
+
+  let maxOrden = 0;
+  for (const eq of equiposExistentes) {
+    if (typeof eq.orden === 'number' && eq.orden > maxOrden) {
+      maxOrden = eq.orden;
+    }
+  }
+
+  const payload: Equipo = {
+    clave,
+    nombre,
+    sector,
+    planta,
+    sapCodigo,
+    sapCruce,
+    orden: maxOrden + 1,
+    grupoId,
+  };
+
+  try {
+    await setDoc(doc(db, 'equipos', clave), payload);
+    return clave;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `equipos/${clave}`);
+  }
+}
+
+export async function editarEquipo(
+  clave: string,
+  datos: Omit<EquipoInput, 'clave'>,
+  ordenActual: number
+): Promise<void> {
+  const nombre = (datos.nombre || '').trim().slice(0, 120);
+  if (!nombre) {
+    throw new Error('El nombre del equipo no puede quedar vacío.');
+  }
+
+  const sector = (datos.sector || '').trim().slice(0, 60);
+  if (!sector) {
+    throw new Error('El sector físico no puede quedar vacío.');
+  }
+
+  const planta = (datos.planta || '').trim().slice(0, 60) || 'S/D';
+  const sapCodigo = normalizarSapCodigo(datos.sapCodigo);
+  const sapCruce: SapCruce =
+    sapCodigo === null
+      ? 'Sin código SAP'
+      : SAP_CRUCES_VALIDOS.includes(datos.sapCruce) &&
+        datos.sapCruce !== 'Sin código SAP'
+      ? datos.sapCruce
+      : 'A confirmar';
+  const grupoId = normalizarGrupoId(datos.grupoId);
+
+  const payload: Equipo = {
+    clave,
+    nombre,
+    sector,
+    planta,
+    sapCodigo,
+    sapCruce,
+    orden: Number.isFinite(ordenActual) ? ordenActual : 1,
+    grupoId,
+  };
+
+  try {
+    await setDoc(doc(db, 'equipos', clave), payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `equipos/${clave}`);
+  }
+}
+
+export interface GrupoOperativoInput {
+  id?: string;
+  nombre: string;
+  descripcion: string;
+  integrantesTexto: string;
+  orden?: number;
+}
+
+export async function guardarGrupoOperativo(
+  datos: GrupoOperativoInput,
+  gruposExistentes: { id: string; orden: number }[],
+  esNuevo: boolean
+): Promise<string> {
+  const nombre = (datos.nombre || '').trim().slice(0, 80);
+  if (!nombre) {
+    throw new Error('Ingresá el nombre del grupo operativo.');
+  }
+
+  const id = normalizarGrupoId(datos.id || nombre);
+  if (!id) {
+    throw new Error(
+      'Ingresá un identificador válido para el grupo (letras, números o guión).'
+    );
+  }
+
+  if (esNuevo && gruposExistentes.some((g) => g.id === id)) {
+    throw new Error(`Ya existe un grupo operativo con identificador "${id}".`);
+  }
+
+  let maxOrden = 0;
+  for (const g of gruposExistentes) {
+    if (typeof g.orden === 'number' && g.orden > maxOrden) {
+      maxOrden = g.orden;
+    }
+  }
+
+  const orden =
+    typeof datos.orden === 'number' &&
+    Number.isFinite(datos.orden) &&
+    datos.orden >= 0
+      ? Math.trunc(datos.orden)
+      : maxOrden + 1;
+
+  const payload: GrupoOperativo = {
+    id,
+    nombre,
+    descripcion: (datos.descripcion || '').trim().slice(0, 240),
+    integrantesTexto: (datos.integrantesTexto || '').trim().slice(0, 200),
+    orden,
+  };
+
+  try {
+    await setDoc(doc(db, 'grupos', id), payload);
+    return id;
+  } catch (err) {
+    handleFirestoreError(
+      err,
+      esNuevo ? OperationType.CREATE : OperationType.UPDATE,
+      `grupos/${id}`
+    );
   }
 }

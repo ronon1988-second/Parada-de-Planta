@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { BarraProgreso } from '../components/BarraProgreso';
 import { obtenerBranding } from '../config/branding';
 import {
+  GRUPOS_OPERATIVOS,
   calcularEstadisticasGrupo,
   obtenerGrupoConfig,
   obtenerIntegrantesGrupo,
+  type GrupoOperativoConfig,
   type GrupoOperativoId,
 } from '../data/gruposOperativos';
 import {
@@ -23,6 +25,7 @@ export function GrupoTrabajo({
   usuario,
   equipos,
   puntos,
+  grupos = GRUPOS_OPERATIVOS,
   parada,
   cargandoMaestra,
   registros,
@@ -31,12 +34,13 @@ export function GrupoTrabajo({
   usuario: Usuario | null;
   equipos: Equipo[];
   puntos: Punto[];
+  grupos?: GrupoOperativoConfig[];
   parada: Parada | null;
   cargandoMaestra: boolean;
   registros: Record<string, Registro>;
 }) {
   const [filtro, setFiltro] = useState<FiltroEquipo>('todos');
-  const grupo = obtenerGrupoConfig(grupoId);
+  const grupo = obtenerGrupoConfig(grupoId, grupos);
 
   if (!grupo) {
     return (
@@ -85,11 +89,13 @@ export function GrupoTrabajo({
     grupo,
     equipos,
     puntosPorEquipo,
-    registros
+    registros,
+    grupos
   );
   const integrantes = obtenerIntegrantesGrupo(
     grupo.id as GrupoOperativoId,
-    usuario
+    usuario,
+    grupos
   );
 
   const equiposConStats = statsGrupo.equipos.map((eq) => {

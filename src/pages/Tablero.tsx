@@ -6,8 +6,10 @@ import {
   filtrarPuntosParaVista,
 } from '../data/maestra';
 import {
+  GRUPOS_OPERATIVOS,
   obtenerGrupoConfig,
   resolverGrupoOperativo,
+  type GrupoOperativoConfig,
 } from '../data/gruposOperativos';
 import type { Equipo, Parada, Punto, Registro } from '../types';
 
@@ -16,11 +18,13 @@ type FiltroEquipo = 'todos' | 'faltantes' | 'novedades';
 export function Tablero({
   equipos,
   puntos,
+  grupos = GRUPOS_OPERATIVOS,
   parada,
   registros,
 }: {
   equipos: Equipo[];
   puntos: Punto[];
+  grupos?: GrupoOperativoConfig[];
   parada: Parada | null;
   registros: Record<string, Registro>;
 }) {
@@ -190,7 +194,10 @@ export function Tablero({
       {equiposFiltrados.length ? (
         equiposFiltrados.map(({ equipo, stats, pct }) => {
           const pctRed = Math.round(pct);
-          const grupo = obtenerGrupoConfig(resolverGrupoOperativo(equipo));
+          const grupo = obtenerGrupoConfig(
+            resolverGrupoOperativo(equipo, grupos),
+            grupos
+          );
           return (
             <a
               key={equipo.clave}
