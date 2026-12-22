@@ -1,4 +1,5 @@
 import React from 'react';
+import { obtenerBranding } from '../config/branding';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -23,9 +24,10 @@ export class ErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
+      const branding = obtenerBranding();
       return (
         <main className="wrap">
-          <h1>Parada L1</h1>
+          <h1>{branding.nombreApp}</h1>
           <div className="err-banner" role="alert">
             Ocurrió un problema: {this.state.message}
           </div>

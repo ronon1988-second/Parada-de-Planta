@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { LogoMarca } from '../components/LogoMarca';
+import { obtenerBranding } from '../config/branding';
 import { formatearSap } from '../data/maestra';
 import type { Equipo, Usuario } from '../types';
 
@@ -86,6 +88,16 @@ export function CodigoQR({
         {error ? <p className="err">{error}</p> : null}
       </div>
 
+      <div className="qr-print-header">
+        <LogoMarca variante="print" />
+        <div>
+          <b>{obtenerBranding().nombreApp}</b>
+          <small>
+            {obtenerBranding().empresa} · {obtenerBranding().descripcionApp}
+          </small>
+        </div>
+      </div>
+
       <div className="qr-grid">
         {equipos.map((eq) => (
           <div key={eq.clave} className="qr-card">
@@ -95,6 +107,9 @@ export function CodigoQR({
             <b>{eq.nombre}</b>
             <small>{formatearSap(eq)}</small>
             <small>L1 · {eq.clave}</small>
+            <span className="qr-card-brand">
+              {obtenerBranding().nombreApp}
+            </span>
           </div>
         ))}
       </div>

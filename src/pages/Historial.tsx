@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { obtenerBranding } from '../config/branding';
 import { formatearFechaCorta } from '../data/maestra';
 import {
   borrarParadaCerrada,
@@ -38,7 +39,7 @@ export function Historial({
 
   return (
     <>
-      <p className="eyebrow">PARADA L1</p>
+      <p className="eyebrow">{obtenerBranding().nombreApp}</p>
       <h1>Historial</h1>
       <p className="sub">Paradas de Planta L1</p>
 

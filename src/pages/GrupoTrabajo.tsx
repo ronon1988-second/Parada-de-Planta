@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BarraProgreso } from '../components/BarraProgreso';
+import { obtenerBranding } from '../config/branding';
 import {
   calcularEstadisticasGrupo,
   obtenerGrupoConfig,
@@ -119,7 +120,9 @@ export function GrupoTrabajo({
       <a className="back" href="#/">
         Centro de Trabajo
       </a>
-      <p className="eyebrow">PARADA L1 · GRUPO OPERATIVO</p>
+      <p className="eyebrow">
+        {obtenerBranding().nombreApp} · {parada.nombre} · Grupo operativo
+      </p>
       <h1>{grupo.nombre}</h1>
       <p className="sub">{grupo.descripcion}</p>
 

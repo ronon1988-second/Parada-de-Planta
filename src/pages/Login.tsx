@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { LogoMarca } from '../components/LogoMarca';
+import { obtenerBranding } from '../config/branding';
 
 const ERRORES_FIREBASE: Record<string, string> = {
   'auth/invalid-credential': 'Email o contraseña incorrectos.',
@@ -89,16 +91,22 @@ export function Login({
     ? destinoPendiente.slice('#/equipo/'.length)
     : '';
 
+  const branding = obtenerBranding();
+
   return (
     <>
-      <h1>Parada L1</h1>
-      <p className="sub">
-        {claveDestino
-          ? `Ingresá para ir directo al equipo ${claveDestino}`
-          : modoRegistro
-          ? 'Creá tu cuenta de operario'
-          : 'Ingresá con tu email y contraseña'}
-      </p>
+      <div className="brand-auth-head">
+        <LogoMarca variante="hero" />
+        <h1>{branding.nombreApp}</h1>
+        <p className="brand-tagline">{branding.descripcionApp}</p>
+        <p className="sub" style={{ marginBottom: 0 }}>
+          {claveDestino
+            ? `Ingresá para ir directo al equipo ${claveDestino}`
+            : modoRegistro
+            ? 'Creá tu cuenta de operario'
+            : 'Ingresá con tu email y contraseña'}
+        </p>
+      </div>
 
       <form className="card" onSubmit={(ev) => void manejarSubmit(ev)}>
         {modoRegistro ? (

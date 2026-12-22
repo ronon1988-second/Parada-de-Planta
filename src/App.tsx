@@ -5,6 +5,8 @@ import {
   BarraNavegacion,
   type TabPrincipal,
 } from './components/BarraNavegacion';
+import { LogoMarca } from './components/LogoMarca';
+import { obtenerBranding } from './config/branding';
 import { useAuth } from './hooks/useAuth';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { useDatosPlanta } from './hooks/useRegistros';
@@ -146,11 +148,18 @@ export default function App() {
   }, [estado]);
 
   if (estado === 'cargando') {
+    const branding = obtenerBranding();
     return (
       <main className="wrap">
         <AvisoActualizacion />
-        <h1>Parada L1</h1>
-        <p className="sub">Verificando sesión...</p>
+        <div className="brand-auth-head">
+          <LogoMarca variante="hero" />
+          <h1>{branding.nombreApp}</h1>
+          <p className="brand-tagline">{branding.descripcionApp}</p>
+        </div>
+        <p className="sub" style={{ textAlign: 'center' }}>
+          Verificando sesión...
+        </p>
       </main>
     );
   }

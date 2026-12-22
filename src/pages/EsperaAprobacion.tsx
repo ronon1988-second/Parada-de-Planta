@@ -1,3 +1,5 @@
+import { LogoMarca } from '../components/LogoMarca';
+import { obtenerBranding } from '../config/branding';
 import type { Usuario } from '../types';
 
 export function EsperaAprobacion({
@@ -9,9 +11,15 @@ export function EsperaAprobacion({
   errorAuth: string;
   onCerrarSesion: () => void;
 }) {
+  const branding = obtenerBranding();
+
   return (
     <>
-      <h1>Parada L1</h1>
+      <div className="brand-auth-head">
+        <LogoMarca variante="hero" />
+        <h1>{branding.nombreApp}</h1>
+        <p className="brand-tagline">{branding.descripcionApp}</p>
+      </div>
       <div className="card">
         <h2>Cuenta pendiente</h2>
         <p className="sub" style={{ marginTop: '8px' }}>

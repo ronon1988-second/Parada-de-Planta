@@ -1,3 +1,4 @@
+import { obtenerBranding } from '../config/branding';
 import type { Equipo, Punto, Registro } from '../types';
 import {
   LINEA,
@@ -140,9 +141,16 @@ export async function exportarResumenExcel({
     if (celda) celda.z = '0%';
   }
 
+  const branding = obtenerBranding();
+  const prefijoArchivo = branding.nombreApp.replace(/[^a-zA-Z0-9_-]+/g, '_');
   const fecha = new Date().toISOString().slice(0, 10);
   const sufijo = paradaNombre
     ? `_${paradaNombre.replace(/[^a-zA-Z0-9_-]+/g, '_')}`
     : '';
-  XLSX.writeFile(wb, `Parada_L1${sufijo}_${fecha}.xlsx`);
+  wb.Props = {
+    Title: `${branding.nombreApp}${paradaNombre ? ` - ${paradaNombre}` : ''}`,
+    Subject: branding.descripcionApp,
+    Author: `${branding.empresa} - ${branding.nombreApp}`,
+  };
+  XLSX.writeFile(wb, `${prefijoArchivo}_L1${sufijo}_${fecha}.xlsx`);
 }

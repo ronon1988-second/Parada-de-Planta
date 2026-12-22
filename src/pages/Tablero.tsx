@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { obtenerBranding } from '../config/branding';
 import {
   agruparPuntosPorEquipo,
   calcularEstadisticasEquipo,
@@ -28,7 +29,7 @@ export function Tablero({
   if (!parada) {
     return (
       <>
-        <p className="eyebrow">PARADA L1</p>
+        <p className="eyebrow">{obtenerBranding().nombreApp}</p>
         <h1>Tablero general</h1>
         <p className="sub">No hay ninguna parada abierta en este momento.</p>
         <a className="btn" href="#/historial">
@@ -117,7 +118,9 @@ export function Tablero({
 
   return (
     <>
-      <p className="eyebrow">PARADA L1 · VISTA GENERAL DE MÁQUINAS</p>
+      <p className="eyebrow">
+        {obtenerBranding().nombreApp} · Vista general de máquinas
+      </p>
       <h1>Tablero</h1>
       <p className="sub">Parada abierta: {parada.nombre}</p>
 

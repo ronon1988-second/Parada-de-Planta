@@ -1,3 +1,5 @@
+import { LogoMarca } from '../components/LogoMarca';
+import { obtenerBranding } from '../config/branding';
 import {
   GRUPOS_OPERATIVOS,
   calcularEstadisticasGrupo,
@@ -23,11 +25,22 @@ export function Inicio({
   cargandoMaestra: boolean;
   registros: Record<string, Registro>;
 }) {
+  const branding = obtenerBranding();
+
   if (cargandoMaestra) {
     return (
       <>
-        <p className="eyebrow">PARADA L1</p>
-        <h1 className="ct-title">Centro de Trabajo</h1>
+        <div className="ct-brand-bar">
+          <LogoMarca variante="header" />
+          <div className="ct-brand-text">
+            <p className="eyebrow">
+              {branding.nombreApp} · {branding.descripcionApp}
+            </p>
+            <h1 className="ct-title" style={{ margin: 0 }}>
+              Centro de Trabajo
+            </h1>
+          </div>
+        </div>
         <p className="sub">Cargando equipos...</p>
       </>
     );
@@ -36,8 +49,17 @@ export function Inicio({
   if (!equipos.length) {
     return (
       <>
-        <p className="eyebrow">PARADA L1</p>
-        <h1 className="ct-title">Centro de Trabajo</h1>
+        <div className="ct-brand-bar">
+          <LogoMarca variante="header" />
+          <div className="ct-brand-text">
+            <p className="eyebrow">
+              {branding.nombreApp} · {branding.descripcionApp}
+            </p>
+            <h1 className="ct-title" style={{ margin: 0 }}>
+              Centro de Trabajo
+            </h1>
+          </div>
+        </div>
         <p className="sub">
           Todavía no se importó la maestra de equipos y puntos.
         </p>
@@ -53,8 +75,17 @@ export function Inicio({
   if (!parada) {
     return (
       <>
-        <p className="eyebrow">PARADA L1</p>
-        <h1 className="ct-title">Centro de Trabajo</h1>
+        <div className="ct-brand-bar">
+          <LogoMarca variante="header" />
+          <div className="ct-brand-text">
+            <p className="eyebrow">
+              {branding.nombreApp} · {branding.descripcionApp}
+            </p>
+            <h1 className="ct-title" style={{ margin: 0 }}>
+              Centro de Trabajo
+            </h1>
+          </div>
+        </div>
         <p className="sub">
           No hay ninguna parada abierta en este momento. Las paradas cerradas
           quedan en solo lectura en el historial.
@@ -100,8 +131,17 @@ export function Inicio({
 
   return (
     <>
-      <p className="eyebrow">PARADA L1 · {parada.nombre}</p>
-      <h1 className="ct-title">Centro de Trabajo</h1>
+      <div className="ct-brand-bar">
+        <LogoMarca variante="header" />
+        <div className="ct-brand-text">
+          <p className="eyebrow">
+            {branding.nombreApp} · Parada {parada.nombre}
+          </p>
+          <h1 className="ct-title" style={{ margin: 0 }}>
+            Centro de Trabajo
+          </h1>
+        </div>
+      </div>
 
       <div className="ct-hero">
         <div className="eqh">
