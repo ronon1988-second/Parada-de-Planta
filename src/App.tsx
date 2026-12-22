@@ -10,12 +10,12 @@ import { obtenerBranding } from './config/branding';
 import { useAuth } from './hooks/useAuth';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { useDatosPlanta } from './hooks/useRegistros';
-import { Admin } from './pages/Admin';
+import { Admin, type SeccionAdmin } from './pages/Admin';
 import { AdminMaestra } from './pages/AdminMaestra';
 import { CodigoQR } from './pages/CodigoQR';
 import { Equipo } from './pages/Equipo';
 import { EsperaAprobacion } from './pages/EsperaAprobacion';
-import { GrupoTrabajo } from './pages/GrupoTrabajo';
+import { GrupoActividad, GrupoTrabajo } from './pages/GrupoTrabajo';
 import { DetalleParadaCerrada, Historial } from './pages/Historial';
 import { Inicio } from './pages/Inicio';
 import { Login } from './pages/Login';
@@ -58,8 +58,9 @@ function limpiarDestinoGuardado() {
 type Ruta =
   | { vista: 'inicio' }
   | { vista: 'grupo'; grupoId: string }
+  | { vista: 'grupo-actividad'; grupoId: string }
   | { vista: 'resumen'; grupoId?: GrupoOperativoId }
-  | { vista: 'admin' }
+  | { vista: 'admin'; seccion: SeccionAdmin }
   | { vista: 'tablero' }
   | { vista: 'qr' }
   | { vista: 'maestra' }
@@ -80,10 +81,25 @@ function parsearRuta(
     return cfg ? { vista: 'resumen', grupoId: cfg.id } : { vista: 'resumen' };
   }
   if (limpio.startsWith('grupo/')) {
-    const grupoId = decodeURIComponent(limpio.slice('grupo/'.length));
+    const resto = limpio.slice('grupo/'.length);
+    if (resto.endsWith('/actividad')) {
+      const grupoId = decodeURIComponent(
+        resto.slice(0, -'/actividad'.length)
+      );
+      return { vista: 'grupo-actividad', grupoId };
+    }
+    const grupoId = decodeURIComponent(resto);
     return { vista: 'grupo', grupoId };
   }
-  if (limpio === 'admin') return { vista: 'admin' };
+  if (limpio === 'admin') return { vista: 'admin', seccion: 'menu' };
+  if (limpio === 'admin/parada') return { vista: 'admin', seccion: 'parada' };
+  if (limpio === 'admin/usuarios') return { vista: 'admin', seccion: 'usuarios' };
+  if (limpio === 'admin/herramientas') {
+    return { vista: 'admin', seccion: 'herramientas' };
+  }
+  if (limpio === 'admin/importacion') {
+    return { vista: 'admin', seccion: 'importacion' };
+  }
   if (limpio === 'tablero') return { vista: 'tablero' };
   if (limpio === 'qr') return { vista: 'qr' };
   if (limpio === 'maestra') return { vista: 'maestra' };
@@ -228,6 +244,7 @@ export default function App() {
 
       {ruta.vista === 'admin' ? (
         <Admin
+          seccion={ruta.seccion}
           usuario={usuario}
           equipos={equipos}
           puntos={puntos}
@@ -275,6 +292,17 @@ export default function App() {
         />
       ) : ruta.vista === 'grupo' ? (
         <GrupoTrabajo
+          grupoId={ruta.grupoId}
+          usuario={usuario}
+          equipos={equipos}
+          puntos={puntos}
+          grupos={gruposOperativos}
+          parada={paradaAbierta}
+          cargandoMaestra={cargandoMaestra}
+          registros={registros}
+        />
+      ) : ruta.vista === 'grupo-actividad' ? (
+        <GrupoActividad
           grupoId={ruta.grupoId}
           usuario={usuario}
           equipos={equipos}

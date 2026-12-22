@@ -67,8 +67,8 @@ export function Inicio({
           Todavía no se importó la maestra de equipos y puntos.
         </p>
         {usuario?.rol === 'admin' ? (
-          <a className="btn pri" href="#/admin">
-            Ir a Administrador para importar
+          <a className="btn pri" href="#/admin/importacion">
+            Ir a importar maestra
           </a>
         ) : null}
       </>
@@ -97,7 +97,7 @@ export function Inicio({
           Ver historial de paradas
         </a>
         {usuario?.rol === 'admin' ? (
-          <a className="btn pri" href="#/admin">
+          <a className="btn pri" href="#/admin/parada">
             Abrir parada en Administrador
           </a>
         ) : null}

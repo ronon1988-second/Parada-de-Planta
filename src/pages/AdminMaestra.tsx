@@ -396,8 +396,8 @@ export function AdminMaestra({
 
   return (
     <>
-      <a className="back" href="#/admin">
-        Admin
+      <a className="back" href="#/admin/herramientas">
+        Herramientas
       </a>
       <h1>Administrar maestra</h1>
       <p className="sub">

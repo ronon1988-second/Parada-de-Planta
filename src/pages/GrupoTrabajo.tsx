@@ -129,15 +129,13 @@ export function GrupoTrabajo({
       <p className="eyebrow">
         {obtenerBranding().nombreApp} · {parada.nombre} · Grupo operativo
       </p>
-      <h1>{grupo.nombre}</h1>
-      <p className="sub">{grupo.descripcion}</p>
+      <h1 className="ct-title">{grupo.nombre}</h1>
 
       <div className="ct-hero">
         <div className="eqh">
           <b>Avance de inspección</b>
-          <span>
-            {statsGrupo.porcentajeInspeccion}% ({statsGrupo.revisados} de{' '}
-            {statsGrupo.totalPuntos})
+          <span className="gt-hero-pct">
+            {statsGrupo.revisados} de {statsGrupo.totalPuntos} pts
           </span>
         </div>
         <div className="prog" aria-hidden="true">
@@ -148,7 +146,7 @@ export function GrupoTrabajo({
           completos · {statsGrupo.equiposPendientes} con revisión pendiente
         </small>
 
-        <div className="stats" style={{ marginTop: '12px', marginBottom: 0 }}>
+        <div className="stats compact gt-stats">
           <div>
             <b>{statsGrupo.porcentajeInspeccion}%</b>
             <span>inspección</span>
@@ -164,44 +162,37 @@ export function GrupoTrabajo({
         </div>
       </div>
 
-      <div className="card" style={{ marginTop: 0, marginBottom: '14px' }}>
+      <a
+        className="ct-grupo gt-actividad-link"
+        href={`#/grupo/${grupo.id}/actividad`}
+      >
         <div className="eqh">
           <b>Integrantes y actividad</b>
-          <span className="badge">
-            {integrantes.join(' · ')}
+          <span className="admin-menu-right">
+            <span className="badge">
+              {statsGrupo.operariosActivos.length > 0
+                ? `${statsGrupo.operariosActivos.length} ${
+                    statsGrupo.operariosActivos.length === 1
+                      ? 'activo'
+                      : 'activos'
+                  }`
+                : `${integrantes.length} int.`}
+            </span>
+            <span className="admin-menu-chev" aria-hidden="true">
+              ›
+            </span>
           </span>
         </div>
+      </a>
 
-        {statsGrupo.operariosActivos.length ? (
-          <div style={{ marginTop: '8px' }}>
-            {statsGrupo.operariosActivos.map((op) => {
-              const hora = formatearFechaHora(op.actualizadoEn);
-              return (
-                <div key={op.nombre} className="kv">
-                  <div>
-                    <b>{op.nombre}</b>
-                    <small style={{ display: 'block', color: 'var(--mut)' }}>
-                      Última: {op.ultimoEquipoNombre} ({op.ultimoPuntoEtiqueta})
-                      {hora ? ` · ${hora}` : ''}
-                    </small>
-                  </div>
-                  <span>
-                    {op.cantidadPuntos}{' '}
-                    {op.cantidadPuntos === 1 ? 'pto' : 'pts'}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="sub" style={{ margin: '8px 0 0' }}>
-            Todavía no hay actividad registrada en este grupo.
-          </p>
-        )}
-      </div>
-
-      <h3>Equipos de {grupo.nombre} ({equiposConStats.length})</h3>
-      <div className="filtros" role="group" aria-label="Filtrar equipos del grupo">
+      <h3 style={{ marginTop: '12px' }}>
+        Equipos de {grupo.nombre} ({equiposConStats.length})
+      </h3>
+      <div
+        className="filtros compact"
+        role="group"
+        aria-label="Filtrar equipos del grupo"
+      >
         <button
           type="button"
           className={filtro === 'todos' ? 'on' : ''}
@@ -296,6 +287,140 @@ export function GrupoTrabajo({
       <a className="btn" href="#/">
         Volver al Centro de Trabajo
       </a>
+    </>
+  );
+}
+
+export function GrupoActividad({
+  grupoId,
+  usuario,
+  equipos,
+  puntos,
+  grupos = GRUPOS_OPERATIVOS,
+  parada,
+  cargandoMaestra,
+  registros,
+}: {
+  grupoId: string;
+  usuario: Usuario | null;
+  equipos: Equipo[];
+  puntos: Punto[];
+  grupos?: GrupoOperativoConfig[];
+  parada: Parada | null;
+  cargandoMaestra: boolean;
+  registros: Record<string, Registro>;
+}) {
+  const grupo = obtenerGrupoConfig(grupoId, grupos);
+
+  if (!grupo) {
+    return (
+      <>
+        <a className="back" href="#/">
+          Centro de Trabajo
+        </a>
+        <h1>Grupo no encontrado</h1>
+        <p className="sub">No existe el grupo operativo "{grupoId}".</p>
+      </>
+    );
+  }
+
+  if (cargandoMaestra) {
+    return (
+      <>
+        <a className="back" href={`#/grupo/${grupo.id}`}>
+          {grupo.nombre}
+        </a>
+        <h1>Integrantes y actividad</h1>
+        <p className="sub">Cargando actividad...</p>
+      </>
+    );
+  }
+
+  if (!parada) {
+    return (
+      <>
+        <a className="back" href={`#/grupo/${grupo.id}`}>
+          {grupo.nombre}
+        </a>
+        <h1>Integrantes y actividad</h1>
+        <p className="sub">
+          No hay ninguna parada abierta en este momento.
+        </p>
+      </>
+    );
+  }
+
+  const puntosPorEquipo = agruparPuntosPorEquipo(equipos, puntos);
+  const statsGrupo = calcularEstadisticasGrupo(
+    grupo,
+    equipos,
+    puntosPorEquipo,
+    registros,
+    grupos
+  );
+  const integrantes = obtenerIntegrantesGrupo(
+    grupo.id as GrupoOperativoId,
+    usuario,
+    grupos
+  );
+
+  return (
+    <>
+      <a className="back" href={`#/grupo/${grupo.id}`}>
+        {grupo.nombre}
+      </a>
+      <p className="eyebrow">
+        {obtenerBranding().nombreApp} · {parada.nombre} · {grupo.nombre}
+      </p>
+      <h1 className="ct-title">Integrantes y actividad</h1>
+
+      <div className="card">
+        <h2>Integrantes</h2>
+        <div className="gt-integrantes-list">
+          {integrantes.map((nombre) => (
+            <span key={nombre} className="badge">
+              {nombre}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="eqh">
+          <h2>Actividad registrada</h2>
+          <span className="badge">
+            {statsGrupo.operariosActivos.length}{' '}
+            {statsGrupo.operariosActivos.length === 1 ? 'activo' : 'activos'}
+          </span>
+        </div>
+
+        {statsGrupo.operariosActivos.length ? (
+          <div style={{ marginTop: '8px' }}>
+            {statsGrupo.operariosActivos.map((op) => {
+              const hora = formatearFechaHora(op.actualizadoEn);
+              return (
+                <div key={op.nombre} className="kv">
+                  <div>
+                    <b>{op.nombre}</b>
+                    <small style={{ display: 'block', color: 'var(--mut)' }}>
+                      Última: {op.ultimoEquipoNombre} ({op.ultimoPuntoEtiqueta})
+                      {hora ? ` · ${hora}` : ''}
+                    </small>
+                  </div>
+                  <span>
+                    {op.cantidadPuntos}{' '}
+                    {op.cantidadPuntos === 1 ? 'pto' : 'pts'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="sub" style={{ margin: '10px 0 0' }}>
+            Todavía no hay actividad registrada en este grupo.
+          </p>
+        )}
+      </div>
     </>
   );
 }

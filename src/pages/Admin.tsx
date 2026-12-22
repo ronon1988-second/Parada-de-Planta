@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   actualizarUsuarioAdmin,
   cerrarParada,
@@ -14,6 +14,13 @@ import type {
   Usuario,
 } from '../types';
 
+export type SeccionAdmin =
+  | 'menu'
+  | 'parada'
+  | 'usuarios'
+  | 'herramientas'
+  | 'importacion';
+
 function nombreSugerido() {
   const hoy = new Date();
   const y = hoy.getFullYear();
@@ -22,6 +29,7 @@ function nombreSugerido() {
 }
 
 export function Admin({
+  seccion = 'menu',
   usuario,
   equipos,
   puntos,
@@ -30,6 +38,7 @@ export function Admin({
   registros,
   pendientesEnvio,
 }: {
+  seccion?: SeccionAdmin;
   usuario: Usuario | null;
   equipos: Equipo[];
   puntos: Punto[];
@@ -43,6 +52,11 @@ export function Admin({
   const [mensaje, setMensaje] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setMensaje('');
+    setConfirmarCierre(false);
+  }, [seccion]);
 
   if (usuario?.rol !== 'admin') {
     return (
@@ -181,6 +195,247 @@ export function Admin({
   }
 
   const activos = puntos.filter((p) => p.activo !== false).length;
+  const pendientesAprobacion = usuarios.filter((u) => !u.activo).length;
+
+  if (seccion === 'parada') {
+    return (
+      <>
+        <a className="back" href="#/admin">
+          Admin
+        </a>
+        <h1>Parada activa</h1>
+        <p className="sub">Abrí una nueva parada o cerrá la parada actual.</p>
+
+        <div className="card">
+          {parada ? (
+            <>
+              <div className="eqh" style={{ marginBottom: '6px' }}>
+                <h2>{parada.nombre}</h2>
+                <span className="badge abierta">Abierta</span>
+              </div>
+              <p className="sub" style={{ marginTop: '6px' }}>
+                Solo puede haber una parada abierta a la vez. Al cerrarla queda
+                en solo lectura en el historial.
+              </p>
+              <button
+                type="button"
+                className={`btn ${confirmarCierre ? 'danger-solid' : 'pri'}`}
+                disabled={ocupado}
+                onClick={() => void manejarCerrarParada()}
+              >
+                {confirmarCierre
+                  ? `Tocá de nuevo para cerrar "${parada.nombre}"`
+                  : `Cerrar parada "${parada.nombre}"`}
+              </button>
+              {confirmarCierre ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setConfirmarCierre(false)}
+                >
+                  Cancelar cierre
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <form onSubmit={(ev) => void manejarCrearParada(ev)}>
+                <p className="sub" style={{ marginTop: '2px' }}>
+                  No hay parada abierta. Sugerido: AAAA-MM.
+                </p>
+                <input
+                  type="text"
+                  placeholder="Ej: 2026-12"
+                  value={nombreParada}
+                  onChange={(ev) => setNombreParada(ev.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn pri"
+                  disabled={ocupado || !nombreParada.trim()}
+                >
+                  Abrir nueva parada
+                </button>
+              </form>
+              <button
+                type="button"
+                className="btn"
+                disabled={ocupado}
+                onClick={() => void manejarCrearPrueba()}
+              >
+                Crear parada de prueba "PRUEBA"
+              </button>
+            </>
+          )}
+        </div>
+
+        <p className="note" role="status">
+          {mensaje}
+        </p>
+      </>
+    );
+  }
+
+  if (seccion === 'usuarios') {
+    return (
+      <>
+        <a className="back" href="#/admin">
+          Admin
+        </a>
+        <h1>Usuarios</h1>
+        <p className="sub">
+          {usuarios.length} registrados
+          {pendientesAprobacion > 0
+            ? ` · ${pendientesAprobacion} ${
+                pendientesAprobacion === 1 ? 'pendiente' : 'pendientes'
+              } de aprobación`
+            : ''}
+        </p>
+
+        <div className="card">
+          {usuarios.length ? (
+            usuarios.map((u) => (
+              <div key={u.uid} className="pt-admin">
+                <div className="eqh">
+                  <b>{u.nombre}</b>
+                  <span
+                    className={`badge ${u.activo ? 'abierta' : 'warn'}`}
+                  >
+                    {u.activo ? u.rol : 'Pendiente'}
+                  </span>
+                </div>
+                <small style={{ color: 'var(--mut)', display: 'block' }}>
+                  {u.email || u.uid}
+                </small>
+                {u.uid !== usuario.uid ? (
+                  <div className="acts">
+                    <button
+                      type="button"
+                      className={`btn ${!u.activo ? 'pri' : ''}`}
+                      disabled={ocupado}
+                      onClick={() => void alternarActivoUsuario(u)}
+                    >
+                      {u.activo ? 'Deshabilitar' : 'Aprobar acceso'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={ocupado}
+                      onClick={() => void alternarRolUsuario(u)}
+                    >
+                      {u.rol === 'admin' ? 'Pasar a operario' : 'Hacer admin'}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))
+          ) : (
+            <p className="sub" style={{ margin: 0 }}>
+              Sin usuarios registrados.
+            </p>
+          )}
+        </div>
+
+        <p className="note" role="status">
+          {mensaje}
+        </p>
+      </>
+    );
+  }
+
+  if (seccion === 'herramientas') {
+    return (
+      <>
+        <a className="back" href="#/admin">
+          Admin
+        </a>
+        <h1>Herramientas</h1>
+        <p className="sub">
+          Administración de maestra, grupos operativos y códigos QR.
+        </p>
+
+        <div className="admin-menu">
+          <a className="ct-grupo" href="#/maestra">
+            <div className="eqh">
+              <b>Administrar maestra</b>
+              <span className="admin-menu-right">
+                <span className="badge">{activos} activos</span>
+                <span className="admin-menu-chev" aria-hidden="true">
+                  ›
+                </span>
+              </span>
+            </div>
+            <small>
+              Crear y editar grupos operativos, equipos y puntos de revisión.
+            </small>
+          </a>
+
+          <a className="ct-grupo" href="#/qr">
+            <div className="eqh">
+              <b>Códigos QR (hoja A4)</b>
+              <span className="admin-menu-right">
+                <span className="badge">{equipos.length} eq.</span>
+                <span className="admin-menu-chev" aria-hidden="true">
+                  ›
+                </span>
+              </span>
+            </div>
+            <small>
+              Generar e imprimir etiquetas QR para cada equipo de la planta.
+            </small>
+          </a>
+        </div>
+      </>
+    );
+  }
+
+  if (seccion === 'importacion') {
+    return (
+      <>
+        <a className="back" href="#/admin">
+          Admin
+        </a>
+        <h1>Importación inicial</h1>
+        <p className="sub">
+          Cargados en Firestore: {equipos.length} equipos, {puntos.length} puntos.
+        </p>
+
+        <div className="card">
+          <p className="admin-info-note" style={{ marginTop: 0 }}>
+            Importar agrega los equipos y puntos nuevos del archivo JSON sin
+            borrar el historial ni modificar los grupos operativos ya asignados.
+          </p>
+          <button
+            type="button"
+            className="btn pri"
+            disabled={ocupado}
+            onClick={() => void manejarImportar()}
+          >
+            Importar maestra desde JSON
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: 'none' }}
+            onChange={(ev) => void manejarArchivoMaestra(ev)}
+          />
+          <button
+            type="button"
+            className="btn"
+            disabled={ocupado}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Subir maestra.json propio
+          </button>
+        </div>
+
+        <p className="note" role="status">
+          {mensaje}
+        </p>
+      </>
+    );
+  }
 
   return (
     <>
@@ -188,157 +443,83 @@ export function Admin({
         Centro de Trabajo
       </a>
       <h1>Administrador</h1>
-      <p className="sub">Tablero, QR, ciclo de parada, usuarios y maestra</p>
+      <p className="sub">Elegí una sección para gestionar la planta.</p>
 
-      <div className="card">
-        <h2>Herramientas</h2>
-        <a className="btn pri" href="#/tablero">
-          Tablero en vivo
+      <div className="admin-menu">
+        <a className="ct-grupo" href="#/admin/parada">
+          <div className="eqh">
+            <b>Parada activa</b>
+            <span className="admin-menu-right">
+              <span className={`badge ${parada ? 'abierta' : ''}`}>
+                {parada ? `Abierta: ${parada.nombre}` : 'Sin parada'}
+              </span>
+              <span className="admin-menu-chev" aria-hidden="true">
+                ›
+              </span>
+            </span>
+          </div>
+          <small>
+            {parada
+              ? 'Ver estado actual o cerrar la parada en curso.'
+              : 'Abrir una nueva parada o crear una de prueba.'}
+          </small>
         </a>
-        <a className="btn" href="#/qr">
-          Códigos QR (hoja A4)
-        </a>
-        <a className="btn" href="#/maestra">
-          Administrar maestra ({activos} puntos activos)
-        </a>
-      </div>
 
-      <div className="card">
-        <h2>Parada activa</h2>
-        {parada ? (
-          <>
-            <p className="sub" style={{ marginTop: '6px' }}>
-              Abierta: <b>{parada.nombre}</b>. Solo puede haber una parada
-              abierta a la vez.
-            </p>
-            <button
-              type="button"
-              className="btn pri"
-              disabled={ocupado}
-              onClick={() => void manejarCerrarParada()}
-            >
-              {confirmarCierre
-                ? `Tocá de nuevo para cerrar "${parada.nombre}"`
-                : `Cerrar parada "${parada.nombre}"`}
-            </button>
-            {confirmarCierre ? (
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setConfirmarCierre(false)}
-              >
-                Cancelar cierre
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <form onSubmit={(ev) => void manejarCrearParada(ev)}>
-              <p className="sub" style={{ marginTop: '6px' }}>
-                No hay parada abierta. Sugerido: AAAA-MM.
-              </p>
-              <input
-                type="text"
-                placeholder="Ej: 2026-12"
-                value={nombreParada}
-                onChange={(ev) => setNombreParada(ev.target.value)}
-              />
-              <button
-                type="submit"
-                className="btn pri"
-                disabled={ocupado || !nombreParada.trim()}
-              >
-                Abrir nueva parada
-              </button>
-            </form>
-            <button
-              type="button"
-              className="btn"
-              disabled={ocupado}
-              onClick={() => void manejarCrearPrueba()}
-            >
-              Crear parada de prueba "PRUEBA"
-            </button>
-          </>
-        )}
-      </div>
-
-      <div className="card">
-        <h2>Importación inicial</h2>
-        <p className="sub" style={{ marginTop: '6px' }}>
-          Cargados en Firestore: {equipos.length} equipos, {puntos.length} puntos
-        </p>
-        <button
-          type="button"
-          className="btn"
-          disabled={ocupado}
-          onClick={() => void manejarImportar()}
-        >
-          Importar maestra desde JSON
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          style={{ display: 'none' }}
-          onChange={(ev) => void manejarArchivoMaestra(ev)}
-        />
-        <button
-          type="button"
-          className="btn"
-          disabled={ocupado}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          Subir maestra.json propio
-        </button>
-      </div>
-
-      <div className="card">
-        <h2>Usuarios ({usuarios.length})</h2>
-        {usuarios.length ? (
-          usuarios.map((u) => (
-            <div key={u.uid} className="pt-admin">
-              <div className="eqh">
-                <b>{u.nombre}</b>
-                <span className={`badge ${u.activo ? 'abierta' : ''}`}>
-                  {u.activo ? u.rol : 'Pendiente'}
+        <a className="ct-grupo" href="#/admin/usuarios">
+          <div className="eqh">
+            <b>Usuarios</b>
+            <span className="admin-menu-right">
+              {pendientesAprobacion > 0 ? (
+                <span className="badge warn">
+                  {pendientesAprobacion}{' '}
+                  {pendientesAprobacion === 1 ? 'pendiente' : 'pendientes'}
                 </span>
-              </div>
-              <small style={{ color: 'var(--mut)', display: 'block' }}>
-                {u.email || u.uid}
-              </small>
-              {u.uid !== usuario.uid ? (
-                <div className="acts">
-                  <button
-                    type="button"
-                    className={`btn ${!u.activo ? 'pri' : ''}`}
-                    disabled={ocupado}
-                    onClick={() => void alternarActivoUsuario(u)}
-                  >
-                    {u.activo ? 'Deshabilitar' : 'Aprobar acceso'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={ocupado}
-                    onClick={() => void alternarRolUsuario(u)}
-                  >
-                    {u.rol === 'admin' ? 'Pasar a operario' : 'Hacer admin'}
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ))
-        ) : (
-          <p className="sub" style={{ margin: 0 }}>
-            Sin usuarios registrados.
-          </p>
-        )}
-      </div>
+              ) : (
+                <span className="badge">{usuarios.length}</span>
+              )}
+              <span className="admin-menu-chev" aria-hidden="true">
+                ›
+              </span>
+            </span>
+          </div>
+          <small>
+            {pendientesAprobacion > 0
+              ? `${usuarios.length} registrados · Revisar solicitudes de acceso.`
+              : `${usuarios.length} registrados · Aprobar acceso y roles.`}
+          </small>
+        </a>
 
-      <p className="note" role="status">
-        {mensaje}
-      </p>
+        <a className="ct-grupo" href="#/admin/herramientas">
+          <div className="eqh">
+            <b>Herramientas</b>
+            <span className="admin-menu-right">
+              <span className="badge">{equipos.length} eq.</span>
+              <span className="admin-menu-chev" aria-hidden="true">
+                ›
+              </span>
+            </span>
+          </div>
+          <small>
+            Maestra, grupos operativos y códigos QR · {activos} puntos activos.
+          </small>
+        </a>
+
+        <a className="ct-grupo" href="#/admin/importacion">
+          <div className="eqh">
+            <b>Importación inicial</b>
+            <span className="admin-menu-right">
+              <span className="badge">{puntos.length} pts</span>
+              <span className="admin-menu-chev" aria-hidden="true">
+                ›
+              </span>
+            </span>
+          </div>
+          <small>
+            Cargar o actualizar maestra JSON ({equipos.length} equipos,{' '}
+            {puntos.length} puntos).
+          </small>
+        </a>
+      </div>
     </>
   );
 }

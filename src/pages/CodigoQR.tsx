@@ -60,8 +60,8 @@ export function CodigoQR({
   return (
     <>
       <div className="no-print">
-        <a className="back" href="#/admin">
-          Admin
+        <a className="back" href="#/admin/herramientas">
+          Herramientas
         </a>
         <h1>Códigos QR por equipo</h1>
         <p className="sub">
