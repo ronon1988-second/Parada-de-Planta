@@ -540,13 +540,21 @@ select {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   color: var(--ink);
 }
+.pwa-banner-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
 .pwa-banner .btn {
   width: auto;
+  min-height: 40px;
   margin: 0;
-  padding: 10px 16px;
+  padding: 6px 12px;
+  font-size: 14px;
 }
 .err-banner {
   background: var(--badbg);

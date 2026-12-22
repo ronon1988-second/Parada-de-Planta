@@ -1,59 +1,50 @@
-import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+
+const INTERVALO_REVISION_MS = 24 * 60 * 60 * 1000;
 
 export function AvisoActualizacion() {
   const {
-    needRefresh: [needRefresh],
+    needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_swUrl, r) {
       if (!r) return;
 
-      const revisar = () => {
+      const intervalo = window.setInterval(() => {
         void r.update();
-      };
+      }, INTERVALO_REVISION_MS);
 
-      const intervalo = window.setInterval(revisar, 15 * 60 * 1000);
-      const onVisibility = () => {
-        if (document.visibilityState === 'visible') {
-          revisar();
-        }
-      };
-
-      document.addEventListener('visibilitychange', onVisibility);
-      window.addEventListener('online', revisar);
-
-      // Clean up listeners only if window unloads
       window.addEventListener(
         'pagehide',
         () => {
           window.clearInterval(intervalo);
-          document.removeEventListener('visibilitychange', onVisibility);
-          window.removeEventListener('online', revisar);
         },
         { once: true }
       );
     },
   });
 
-  useEffect(() => {
-    if (needRefresh) {
-      void updateServiceWorker(true);
-    }
-  }, [needRefresh, updateServiceWorker]);
-
   if (!needRefresh) return null;
 
   return (
     <div className="pwa-banner no-print" role="status">
-      <span>Actualizando a la última versión...</span>
-      <button
-        type="button"
-        className="btn pri"
-        onClick={() => void updateServiceWorker(true)}
-      >
-        Recargar
-      </button>
+      <span>Hay una nueva versión disponible.</span>
+      <div className="pwa-banner-actions">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setNeedRefresh(false)}
+        >
+          Más tarde
+        </button>
+        <button
+          type="button"
+          className="btn pri"
+          onClick={() => void updateServiceWorker(true)}
+        >
+          Actualizar
+        </button>
+      </div>
     </div>
   );
 }
