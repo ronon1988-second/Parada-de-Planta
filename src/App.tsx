@@ -11,7 +11,7 @@ import { useAuth } from './hooks/useAuth';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { useDatosPlanta } from './hooks/useRegistros';
 import { Admin, type SeccionAdmin } from './pages/Admin';
-import { AdminMaestra } from './pages/AdminMaestra';
+import { AdminMaestra, type SeccionMaestra } from './pages/AdminMaestra';
 import { CodigoQR } from './pages/CodigoQR';
 import { Equipo } from './pages/Equipo';
 import { EsperaAprobacion } from './pages/EsperaAprobacion';
@@ -63,7 +63,7 @@ type Ruta =
   | { vista: 'admin'; seccion: SeccionAdmin }
   | { vista: 'tablero' }
   | { vista: 'qr' }
-  | { vista: 'maestra' }
+  | { vista: 'maestra'; seccion: SeccionMaestra; equipoClave?: string }
   | { vista: 'historial' }
   | { vista: 'historial-detalle'; paradaId: string }
   | { vista: 'equipo'; clave: string };
@@ -102,7 +102,22 @@ function parsearRuta(
   }
   if (limpio === 'tablero') return { vista: 'tablero' };
   if (limpio === 'qr') return { vista: 'qr' };
-  if (limpio === 'maestra') return { vista: 'maestra' };
+  if (limpio === 'maestra') return { vista: 'maestra', seccion: 'menu' };
+  if (limpio === 'maestra/grupos') {
+    return { vista: 'maestra', seccion: 'grupos' };
+  }
+  if (limpio === 'maestra/equipos') {
+    return { vista: 'maestra', seccion: 'equipos' };
+  }
+  if (limpio === 'maestra/puntos') {
+    return { vista: 'maestra', seccion: 'puntos' };
+  }
+  if (limpio.startsWith('maestra/puntos/')) {
+    const equipoClave = decodeURIComponent(
+      limpio.slice('maestra/puntos/'.length)
+    );
+    return { vista: 'maestra', seccion: 'puntos', equipoClave };
+  }
   if (limpio === 'historial') return { vista: 'historial' };
   if (limpio.startsWith('historial/')) {
     const paradaId = decodeURIComponent(limpio.slice('historial/'.length));
@@ -265,6 +280,8 @@ export default function App() {
         <CodigoQR usuario={usuario} equipos={equipos} />
       ) : ruta.vista === 'maestra' ? (
         <AdminMaestra
+          seccion={ruta.seccion}
+          equipoClaveInicial={ruta.equipoClave}
           usuario={usuario}
           equipos={equipos}
           puntos={puntos}
