@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { BarraProgreso, CLASE_ESTADO } from '../components/BarraProgreso';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 import { HojaDetalle } from '../components/HojaDetalle';
+import { obtenerBranding } from '../config/branding';
 import {
   agruparPuntosPorEquipo,
   buscarEquipo,
@@ -57,9 +59,12 @@ export function Equipo({
   if (!parada) {
     return (
       <>
-        <a className="back" href={rutaVolver}>
-          Equipos
-        </a>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Equipos"
+          rutaVolver={rutaVolver || '#/'}
+          textoVolver="Equipos"
+        />
         <div className="ro-banner">
           Esta parada está cerrada o no hay ninguna parada abierta (solo
           lectura).
@@ -74,11 +79,13 @@ export function Equipo({
   if (!equipo) {
     return (
       <>
-        <a className="back" href={rutaVolver}>
-          Equipos
-        </a>
-        <h1>Equipo no encontrado</h1>
-        <p className="sub">No existe un equipo con código "{clave}".</p>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Equipo no encontrado"
+          subtitulo={`No existe un equipo con código "${clave}".`}
+          rutaVolver={rutaVolver || '#/'}
+          textoVolver="Equipos"
+        />
       </>
     );
   }
@@ -161,21 +168,29 @@ export function Equipo({
     }
   }
 
+  const porcentajeEquipo = s.total
+    ? Math.round((s.revisados / s.total) * 100)
+    : 0;
+
   return (
     <>
-      <a className="back" href={destinoVolver}>
-        {esSoloLectura
-          ? 'Volver al resumen'
-          : grupo
-          ? grupo.nombre
-          : 'Centro de Trabajo'}
-      </a>
-      <h1>{equipo.nombre}</h1>
-      <p className="sub">
-        {grupo ? `Grupo: ${grupo.nombre} · ` : ''}
-        Sector físico: {equipo.sector} · {formatearSap(equipo)}, {s.total}{' '}
-        puntos
-      </p>
+      <EncabezadoPantalla
+        eyebrow={`${obtenerBranding().nombreApp} · ${
+          grupo ? grupo.nombre : `Parada ${parada.nombre}`
+        }`}
+        titulo={equipo.nombre}
+        subtitulo={`Sector físico: ${equipo.sector} · ${formatearSap(equipo)} · ${
+          s.total
+        } puntos`}
+        rutaVolver={destinoVolver}
+        textoVolver={
+          esSoloLectura
+            ? 'Volver al resumen'
+            : grupo
+            ? grupo.nombre
+            : 'Centro de Trabajo'
+        }
+      />
 
       {esSoloLectura ? (
         <div className="ro-banner">
@@ -190,7 +205,15 @@ export function Equipo({
         </p>
       ) : null}
 
-      <BarraProgreso puntos={pts} registros={registros} />
+      <div className="ct-hero">
+        <div className="eqh">
+          <b>Avance del equipo</b>
+          <span className="gt-hero-pct">
+            {porcentajeEquipo}% ({s.revisados}/{s.total} pts)
+          </span>
+        </div>
+        <BarraProgreso puntos={pts} registros={registros} />
+      </div>
 
       <div className="rows">
         {pts.map((p) => {

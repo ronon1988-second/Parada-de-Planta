@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BarraProgreso } from '../components/BarraProgreso';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 import { obtenerBranding } from '../config/branding';
 import {
   GRUPOS_OPERATIVOS,
@@ -45,11 +46,13 @@ export function GrupoTrabajo({
   if (!grupo) {
     return (
       <>
-        <a className="back" href="#/">
-          Centro de Trabajo
-        </a>
-        <h1>Grupo no encontrado</h1>
-        <p className="sub">No existe el grupo operativo "{grupoId}".</p>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Grupo no encontrado"
+          subtitulo={`No existe el grupo operativo "${grupoId}".`}
+          rutaVolver="#/"
+          textoVolver="Centro de Trabajo"
+        />
       </>
     );
   }
@@ -57,10 +60,12 @@ export function GrupoTrabajo({
   if (cargandoMaestra) {
     return (
       <>
-        <a className="back" href="#/">
-          Centro de Trabajo
-        </a>
-        <h1>{grupo.nombre}</h1>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo={grupo.nombre}
+          rutaVolver="#/"
+          textoVolver="Centro de Trabajo"
+        />
         <p className="sub">Cargando equipos...</p>
       </>
     );
@@ -69,10 +74,12 @@ export function GrupoTrabajo({
   if (!parada) {
     return (
       <>
-        <a className="back" href="#/">
-          Centro de Trabajo
-        </a>
-        <h1>{grupo.nombre}</h1>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo={grupo.nombre}
+          rutaVolver="#/"
+          textoVolver="Centro de Trabajo"
+        />
         <p className="sub">
           No hay ninguna parada abierta en este momento. Las paradas cerradas
           quedan en solo lectura en el historial.
@@ -123,13 +130,12 @@ export function GrupoTrabajo({
 
   return (
     <>
-      <a className="back" href="#/">
-        Centro de Trabajo
-      </a>
-      <p className="eyebrow">
-        {obtenerBranding().nombreApp} · {parada.nombre} · Grupo operativo
-      </p>
-      <h1 className="ct-title">{grupo.nombre}</h1>
+      <EncabezadoPantalla
+        eyebrow={`${obtenerBranding().nombreApp} · Parada ${parada.nombre}`}
+        titulo={grupo.nombre}
+        rutaVolver="#/"
+        textoVolver="Centro de Trabajo"
+      />
 
       <div className="ct-hero">
         <div className="eqh">
@@ -185,7 +191,7 @@ export function GrupoTrabajo({
         </div>
       </a>
 
-      <h3 style={{ marginTop: '12px' }}>
+      <h3 className="ct-subhead">
         Equipos de {grupo.nombre} ({equiposConStats.length})
       </h3>
       <div
@@ -315,11 +321,13 @@ export function GrupoActividad({
   if (!grupo) {
     return (
       <>
-        <a className="back" href="#/">
-          Centro de Trabajo
-        </a>
-        <h1>Grupo no encontrado</h1>
-        <p className="sub">No existe el grupo operativo "{grupoId}".</p>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Grupo no encontrado"
+          subtitulo={`No existe el grupo operativo "${grupoId}".`}
+          rutaVolver="#/"
+          textoVolver="Centro de Trabajo"
+        />
       </>
     );
   }
@@ -327,10 +335,12 @@ export function GrupoActividad({
   if (cargandoMaestra) {
     return (
       <>
-        <a className="back" href={`#/grupo/${grupo.id}`}>
-          {grupo.nombre}
-        </a>
-        <h1>Integrantes y actividad</h1>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · ${grupo.nombre}`}
+          titulo="Integrantes y actividad"
+          rutaVolver={`#/grupo/${grupo.id}`}
+          textoVolver={grupo.nombre}
+        />
         <p className="sub">Cargando actividad...</p>
       </>
     );
@@ -339,10 +349,12 @@ export function GrupoActividad({
   if (!parada) {
     return (
       <>
-        <a className="back" href={`#/grupo/${grupo.id}`}>
-          {grupo.nombre}
-        </a>
-        <h1>Integrantes y actividad</h1>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · ${grupo.nombre}`}
+          titulo="Integrantes y actividad"
+          rutaVolver={`#/grupo/${grupo.id}`}
+          textoVolver={grupo.nombre}
+        />
         <p className="sub">
           No hay ninguna parada abierta en este momento.
         </p>
@@ -366,13 +378,12 @@ export function GrupoActividad({
 
   return (
     <>
-      <a className="back" href={`#/grupo/${grupo.id}`}>
-        {grupo.nombre}
-      </a>
-      <p className="eyebrow">
-        {obtenerBranding().nombreApp} · {parada.nombre} · {grupo.nombre}
-      </p>
-      <h1 className="ct-title">Integrantes y actividad</h1>
+      <EncabezadoPantalla
+        eyebrow={`${obtenerBranding().nombreApp} · Parada ${parada.nombre} · ${grupo.nombre}`}
+        titulo="Integrantes y actividad"
+        rutaVolver={`#/grupo/${grupo.id}`}
+        textoVolver={grupo.nombre}
+      />
 
       <div className="card">
         <h2>Integrantes</h2>

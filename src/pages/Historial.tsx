@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 import { obtenerBranding } from '../config/branding';
 import { formatearFechaCorta } from '../data/maestra';
 import {
@@ -39,9 +40,10 @@ export function Historial({
 
   return (
     <>
-      <p className="eyebrow">{obtenerBranding().nombreApp}</p>
-      <h1>Historial</h1>
-      <p className="sub">Paradas de Planta L1</p>
+      <EncabezadoPantalla
+        eyebrow={`${obtenerBranding().nombreApp} · Paradas de Planta L1`}
+        titulo="Historial"
+      />
 
       {error ? (
         <p className="err" role="alert" style={{ marginBottom: '10px' }}>
@@ -225,10 +227,12 @@ export function DetalleParadaCerrada({
   if (!parada) {
     return (
       <>
-        <a className="back" href="#/historial">
-          Historial
-        </a>
-        <h1>Parada no encontrada</h1>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Parada no encontrada"
+          rutaVolver="#/historial"
+          textoVolver="Historial"
+        />
       </>
     );
   }
@@ -236,9 +240,12 @@ export function DetalleParadaCerrada({
   if (error) {
     return (
       <>
-        <a className="back" href="#/historial">
-          Historial
-        </a>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Historial"
+          rutaVolver="#/historial"
+          textoVolver="Historial"
+        />
         <p className="err">{error}</p>
       </>
     );
@@ -247,10 +254,12 @@ export function DetalleParadaCerrada({
   if (registros === null) {
     return (
       <>
-        <a className="back" href="#/historial">
-          Historial
-        </a>
-        <h1>{parada.nombre}</h1>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Historial`}
+          titulo={parada.nombre}
+          rutaVolver="#/historial"
+          textoVolver="Historial"
+        />
         <p className="sub">Cargando resumen...</p>
       </>
     );

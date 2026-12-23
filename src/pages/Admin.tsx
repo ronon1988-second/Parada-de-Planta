@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { obtenerBranding } from '../config/branding';
 import {
   actualizarUsuarioAdmin,
   cerrarParada,
@@ -61,11 +63,13 @@ export function Admin({
   if (usuario?.rol !== 'admin') {
     return (
       <>
-        <a className="back" href="#/">
-          Equipos
-        </a>
-        <h1>Acceso restringido</h1>
-        <p className="sub">Esta pantalla es solo para administradores.</p>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Acceso restringido"
+          subtitulo="Esta pantalla es solo para administradores."
+          rutaVolver="#/"
+          textoVolver="Centro de Trabajo"
+        />
       </>
     );
   }
@@ -200,11 +204,13 @@ export function Admin({
   if (seccion === 'parada') {
     return (
       <>
-        <a className="back" href="#/admin">
-          Admin
-        </a>
-        <h1>Parada activa</h1>
-        <p className="sub">Abrí una nueva parada o cerrá la parada actual.</p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Administrador`}
+          titulo="Parada activa"
+          subtitulo="Abrí una nueva parada o cerrá la parada actual."
+          rutaVolver="#/admin"
+          textoVolver="Admin"
+        />
 
         <div className="card">
           {parada ? (
@@ -279,18 +285,19 @@ export function Admin({
   if (seccion === 'usuarios') {
     return (
       <>
-        <a className="back" href="#/admin">
-          Admin
-        </a>
-        <h1>Usuarios</h1>
-        <p className="sub">
-          {usuarios.length} registrados
-          {pendientesAprobacion > 0
-            ? ` · ${pendientesAprobacion} ${
-                pendientesAprobacion === 1 ? 'pendiente' : 'pendientes'
-              } de aprobación`
-            : ''}
-        </p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Administrador`}
+          titulo="Usuarios"
+          subtitulo={`${usuarios.length} registrados${
+            pendientesAprobacion > 0
+              ? ` · ${pendientesAprobacion} ${
+                  pendientesAprobacion === 1 ? 'pendiente' : 'pendientes'
+                } de aprobación`
+              : ''
+          }`}
+          rutaVolver="#/admin"
+          textoVolver="Admin"
+        />
 
         <div className="card">
           {usuarios.length ? (
@@ -346,13 +353,13 @@ export function Admin({
   if (seccion === 'herramientas') {
     return (
       <>
-        <a className="back" href="#/admin">
-          Admin
-        </a>
-        <h1>Herramientas</h1>
-        <p className="sub">
-          Administración de maestra, grupos operativos y códigos QR.
-        </p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Administrador`}
+          titulo="Herramientas"
+          subtitulo="Maestra, grupos operativos y códigos QR."
+          rutaVolver="#/admin"
+          textoVolver="Admin"
+        />
 
         <div className="admin-menu">
           <a className="ct-grupo" href="#/maestra">
@@ -392,13 +399,13 @@ export function Admin({
   if (seccion === 'importacion') {
     return (
       <>
-        <a className="back" href="#/admin">
-          Admin
-        </a>
-        <h1>Importación inicial</h1>
-        <p className="sub">
-          Cargados en Firestore: {equipos.length} equipos, {puntos.length} puntos.
-        </p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Administrador`}
+          titulo="Importación inicial"
+          subtitulo={`${equipos.length} equipos · ${puntos.length} puntos en Firestore`}
+          rutaVolver="#/admin"
+          textoVolver="Admin"
+        />
 
         <div className="card">
           <p className="admin-info-note" style={{ marginTop: 0 }}>
@@ -439,11 +446,13 @@ export function Admin({
 
   return (
     <>
-      <a className="back" href="#/">
-        Centro de Trabajo
-      </a>
-      <h1>Administrador</h1>
-      <p className="sub">Elegí una sección para gestionar la planta.</p>
+      <EncabezadoPantalla
+        eyebrow={`${obtenerBranding().nombreApp} · Gestión de planta`}
+        titulo="Administrador"
+        rutaVolver="#/"
+        textoVolver="Centro de Trabajo"
+      />
+      <h3 className="ct-subhead">Secciones</h3>
 
       <div className="admin-menu">
         <a className="ct-grupo" href="#/admin/parada">

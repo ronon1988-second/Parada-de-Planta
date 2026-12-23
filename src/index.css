@@ -154,11 +154,16 @@ textarea:focus-visible {
   display: block;
   text-decoration: none;
   background: var(--surf);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-  margin-bottom: 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
   min-height: 52px;
+}
+a.eq:hover,
+a.eq:focus-visible,
+.eq-link:focus-visible {
+  border-color: var(--brand);
 }
 .eqh {
   display: flex;
@@ -167,15 +172,25 @@ textarea:focus-visible {
   gap: 8px;
 }
 .eqh b {
-  font: 700 22px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  font: 700 18px/1.15 "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 .eqh span {
+  font-size: 14px;
   font-weight: 600;
 }
 .eq small {
   display: block;
   color: var(--mut);
-  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.25;
+  margin-top: 4px;
+}
+.eq .prog {
+  height: 8px;
+  margin-top: 6px;
+}
+.eq .strip {
+  margin-top: 6px;
 }
 .strip {
   display: flex;
@@ -521,9 +536,17 @@ select {
 .card {
   background: var(--surf);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 16px;
-  margin-top: 14px;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 10px;
+}
+.card h2 {
+  font: 700 19px/1.15 "Barlow Condensed", "Arial Narrow", sans-serif;
+  margin: 0;
+}
+.card .sub {
+  font-size: 14px;
+  margin: 6px 0 8px;
 }
 .ro-banner,
 .pwa-banner {
@@ -786,28 +809,28 @@ select {
 .admin-menu {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 8px;
 }
 .admin-menu .ct-grupo {
   margin-bottom: 0;
-  padding: 16px 14px;
+  padding: 12px;
 }
 .admin-menu .eqh {
   align-items: center;
 }
 .admin-menu .eqh b {
-  font-size: 22px;
+  font-size: 18px;
 }
 .admin-menu-right {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 .admin-menu-chev {
   color: var(--mut);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
   font-weight: 700;
 }
@@ -967,6 +990,12 @@ select {
 }
 .ct-brand-text .eyebrow {
   color: var(--brand);
+}
+.ct-head-sub {
+  margin: 2px 0 0;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.25;
 }
 .qr-print-header {
   display: none;

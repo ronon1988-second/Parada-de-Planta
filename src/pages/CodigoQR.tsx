@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 import { LogoMarca } from '../components/LogoMarca';
 import { obtenerBranding } from '../config/branding';
 import { formatearSap } from '../data/maestra';
@@ -48,11 +49,13 @@ export function CodigoQR({
   if (usuario?.rol !== 'admin') {
     return (
       <>
-        <a className="back" href="#/">
-          Equipos
-        </a>
-        <h1>Acceso restringido</h1>
-        <p className="sub">Esta pantalla es solo para administradores.</p>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Acceso restringido"
+          subtitulo="Esta pantalla es solo para administradores."
+          rutaVolver="#/"
+          textoVolver="Centro de Trabajo"
+        />
       </>
     );
   }
@@ -60,13 +63,13 @@ export function CodigoQR({
   return (
     <>
       <div className="no-print">
-        <a className="back" href="#/admin/herramientas">
-          Herramientas
-        </a>
-        <h1>Códigos QR por equipo</h1>
-        <p className="sub">
-          Hoja A4 imprimible para pegar en cada máquina de Línea 1.
-        </p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Herramientas`}
+          titulo="Códigos QR por equipo"
+          subtitulo="Hoja A4 imprimible para pegar en cada máquina de Línea 1."
+          rutaVolver="#/admin/herramientas"
+          textoVolver="Herramientas"
+        />
 
         <div className="card">
           <label htmlFor="qr-base-url">URL de la app</label>

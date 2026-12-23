@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 import { obtenerBranding } from '../config/branding';
 import {
   agruparPuntosPorEquipo,
@@ -33,8 +34,10 @@ export function Tablero({
   if (!parada) {
     return (
       <>
-        <p className="eyebrow">{obtenerBranding().nombreApp}</p>
-        <h1>Tablero general</h1>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Tablero"
+        />
         <p className="sub">No hay ninguna parada abierta en este momento.</p>
         <a className="btn" href="#/historial">
           Ver historial de paradas
@@ -122,52 +125,48 @@ export function Tablero({
 
   return (
     <>
-      <p className="eyebrow">
-        {obtenerBranding().nombreApp} · Vista general de máquinas
-      </p>
-      <h1>Tablero</h1>
-      <p className="sub">Parada abierta: {parada.nombre}</p>
+      <EncabezadoPantalla
+        eyebrow={`${obtenerBranding().nombreApp} · Parada ${parada.nombre}`}
+        titulo="Tablero"
+      />
 
-      <div className="card">
+      <div className="ct-hero">
         <div className="eqh">
           <b>Cobertura general</b>
           <span>
-            {coberturaGlobal}% ({revisados} de {totalPuntos})
+            {coberturaGlobal}% ({revisados}/{totalPuntos} pts)
           </span>
         </div>
         <div className="prog" aria-hidden="true">
           <i style={{ width: `${coberturaGlobal}%` }} />
         </div>
-      </div>
 
-      <div
-        className={`stats ${tieneHoras ? 'two-col' : ''}`}
-        style={{ marginTop: '14px' }}
-      >
-        <div>
-          <b>{desgaste + falla}</b>
-          <span>
-            desgaste/falla ({desgaste}/{falla})
-          </span>
-        </div>
-        <div>
-          <b>{cambiados}</b>
-          <span>cambiados</span>
-        </div>
-        <div>
-          <b>{pendientes}</b>
-          <span>pendientes</span>
-        </div>
-        {tieneHoras ? (
+        <div className={`stats compact ${tieneHoras ? 'two-col' : ''}`}>
           <div>
-            <b>{Number(totalHoras.toFixed(1))} h</b>
-            <span>horas cargadas</span>
+            <b>{desgaste + falla}</b>
+            <span>
+              desgaste/falla ({desgaste}/{falla})
+            </span>
           </div>
-        ) : null}
+          <div>
+            <b>{cambiados}</b>
+            <span>cambiados</span>
+          </div>
+          <div>
+            <b>{pendientes}</b>
+            <span>pendientes</span>
+          </div>
+          {tieneHoras ? (
+            <div>
+              <b>{Number(totalHoras.toFixed(1))} h</b>
+              <span>horas cargadas</span>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      <h3>Equipos (menor a mayor cobertura)</h3>
-      <div className="filtros" role="group" aria-label="Filtrar equipos">
+      <h3 className="ct-subhead">Equipos (menor a mayor cobertura)</h3>
+      <div className="filtros compact" role="group" aria-label="Filtrar equipos">
         <button
           type="button"
           className={filtro === 'todos' ? 'on' : ''}
@@ -231,8 +230,8 @@ export function Tablero({
         </p>
       )}
 
-      <h3>Carga por operario</h3>
-      <div className="card">
+      <h3 className="ct-subhead">Carga por operario</h3>
+      <div className="card" style={{ marginTop: 0 }}>
         {operariosOrdenados.length ? (
           operariosOrdenados.map((op) => (
             <div key={op.nombre} className="kv">

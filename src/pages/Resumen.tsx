@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { CLASE_ESTADO } from '../components/BarraProgreso';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { obtenerBranding } from '../config/branding';
 import {
   agruparPuntosPorEquipo,
   filtrarPuntosParaVista,
@@ -197,19 +199,21 @@ export function Resumen({
     ? grupo.nombre
     : 'Centro de Trabajo';
 
+  const branding = obtenerBranding();
+  const subtituloParada = parada
+    ? `Parada ${parada.nombre}${
+        fechaCierre ? ` · Cerrada el ${fechaCierre}` : ''
+      }`
+    : 'No hay parada seleccionada';
+
   return (
     <>
-      <a className="back" href={destinoVolver}>
-        {textoVolver}
-      </a>
-      <h1>{grupo ? `Novedades · ${grupo.nombre}` : 'Resumen general'}</h1>
-      <p className="sub">
-        {parada
-          ? `Parada ${parada.nombre}${
-              fechaCierre ? ` · Cerrada el ${fechaCierre}` : ''
-            }`
-          : 'No hay parada seleccionada'}
-      </p>
+      <EncabezadoPantalla
+        eyebrow={`${branding.nombreApp} · ${subtituloParada}`}
+        titulo={grupo ? `Novedades · ${grupo.nombre}` : 'Resumen general'}
+        rutaVolver={destinoVolver}
+        textoVolver={textoVolver}
+      />
 
       {esSoloLectura ? (
         <div className="ro-banner">
@@ -217,20 +221,34 @@ export function Resumen({
         </div>
       ) : null}
 
-      <div className="stats">
-        <div>
-          <b>
-            {revisados} de {total}
-          </b>
-          <span>revisados</span>
+      <div className="ct-hero">
+        <div className="eqh">
+          <b>Resumen de revisión</b>
+          <span>
+            {total ? Math.round((revisados / total) * 100) : 0}% ({revisados}/
+            {total} pts)
+          </span>
         </div>
-        <div>
-          <b>{novedades}</b>
-          <span>con novedad</span>
+        <div className="prog" aria-hidden="true">
+          <i
+            style={{
+              width: `${total ? Math.round((revisados / total) * 100) : 0}%`,
+            }}
+          />
         </div>
-        <div>
-          <b>{pendientes}</b>
-          <span>pendientes</span>
+        <div className="stats compact">
+          <div>
+            <b>{revisados}</b>
+            <span>revisados</span>
+          </div>
+          <div>
+            <b>{novedades}</b>
+            <span>con novedad</span>
+          </div>
+          <div>
+            <b>{pendientes}</b>
+            <span>pendientes</span>
+          </div>
         </div>
       </div>
 

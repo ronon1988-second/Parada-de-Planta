@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { obtenerBranding } from '../config/branding';
 import {
   GRUPOS_OPERATIVOS,
   obtenerGrupoConfig,
@@ -173,11 +175,13 @@ export function AdminMaestra({
   if (usuario?.rol !== 'admin') {
     return (
       <>
-        <a className="back" href="#/">
-          Equipos
-        </a>
-        <h1>Acceso restringido</h1>
-        <p className="sub">Esta pantalla es solo para administradores.</p>
+        <EncabezadoPantalla
+          eyebrow={obtenerBranding().nombreApp}
+          titulo="Acceso restringido"
+          subtitulo="Esta pantalla es solo para administradores."
+          rutaVolver="#/"
+          textoVolver="Centro de Trabajo"
+        />
       </>
     );
   }
@@ -795,13 +799,12 @@ export function AdminMaestra({
   if (seccion === 'grupos') {
     return (
       <>
-        <a className="back" href="#/maestra">
-          Administrar maestra
-        </a>
-        <h1>Grupos operativos</h1>
-        <p className="sub">
-          Creá o editá los grupos en los que se organizan los equipos.
-        </p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Administrar maestra`}
+          titulo="Grupos operativos"
+          rutaVolver="#/maestra"
+          textoVolver="Administrar maestra"
+        />
 
         <button
           type="button"
@@ -878,14 +881,13 @@ export function AdminMaestra({
   if (seccion === 'equipos') {
     return (
       <>
-        <a className="back" href="#/maestra">
-          Administrar maestra
-        </a>
-        <h1>Equipos</h1>
-        <p className="sub">
-          {equipos.length} equipos cargados. Editá sus datos o entrá directo a
-          sus puntos.
-        </p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Administrar maestra`}
+          titulo="Equipos"
+          subtitulo={`${equipos.length} equipos cargados`}
+          rutaVolver="#/maestra"
+          textoVolver="Administrar maestra"
+        />
 
         <button
           type="button"
@@ -978,13 +980,12 @@ export function AdminMaestra({
 
     return (
       <>
-        <a className="back" href="#/maestra">
-          Administrar maestra
-        </a>
-        <h1>Puntos de revisión</h1>
-        <p className="sub">
-          Elegí un equipo para editar etiquetas, desactivar o agregar puntos.
-        </p>
+        <EncabezadoPantalla
+          eyebrow={`${obtenerBranding().nombreApp} · Administrar maestra`}
+          titulo="Puntos de revisión"
+          rutaVolver="#/maestra"
+          textoVolver="Administrar maestra"
+        />
 
         <div className="card">
           <label htmlFor="sel-eq">Equipo</label>
@@ -1137,13 +1138,13 @@ export function AdminMaestra({
 
   return (
     <>
-      <a className="back" href="#/admin/herramientas">
-        Herramientas
-      </a>
-      <h1>Administrar maestra</h1>
-      <p className="sub">
-        Elegí qué querés administrar sin borrar el historial.
-      </p>
+      <EncabezadoPantalla
+        eyebrow={`${obtenerBranding().nombreApp} · Herramientas`}
+        titulo="Administrar maestra"
+        rutaVolver="#/admin/herramientas"
+        textoVolver="Herramientas"
+      />
+      <h3 className="ct-subhead">Secciones</h3>
 
       <div className="admin-menu">
         <a className="ct-grupo" href="#/maestra/grupos">

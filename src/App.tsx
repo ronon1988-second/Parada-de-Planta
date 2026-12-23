@@ -229,7 +229,7 @@ export default function App() {
   }
 
   const ruta = parsearRuta(hash, gruposOperativos);
-  const esAncho = ruta.vista === 'qr' || ruta.vista === 'tablero';
+  const esAncho = ruta.vista === 'qr';
   const tabActiva: TabPrincipal =
     ruta.vista === 'tablero'
       ? 'tablero'
