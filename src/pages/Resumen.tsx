@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { CLASE_ESTADO } from '../components/BarraProgreso';
 import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { VisorFoto } from '../components/VisorFoto';
 import { obtenerBranding } from '../config/branding';
 import {
   agruparPuntosPorEquipo,
   filtrarPuntosParaVista,
   formatearFechaCorta,
 } from '../data/maestra';
+import { leerFotoRegistro } from '../data/repositorio';
 import {
   GRUPOS_OPERATIVOS,
   obtenerGrupoConfig,
@@ -51,6 +54,11 @@ export function Resumen({
   const [mensaje, setMensaje] = useState('');
   const [exportandoExcel, setExportandoExcel] = useState(false);
   const [mostrarTsv, setMostrarTsv] = useState(false);
+  const [cargandoFotoId, setCargandoFotoId] = useState<string | null>(null);
+  const [fotoAbierta, setFotoAbierta] = useState<{
+    dataUrl: string;
+    titulo: string;
+  } | null>(null);
   const tsvRef = useRef<HTMLTextAreaElement | null>(null);
 
   const grupo = grupoId ? obtenerGrupoConfig(grupoId, grupos) : null;
@@ -69,6 +77,7 @@ export function Resumen({
     clase: string;
     titulo: string;
     detalle: string;
+    tieneFoto: boolean;
   }[] = [];
   const lineasTsv = [
     'ID\tEquipo\tComponente\tEstado\tAcción\tDescripción\tCód. repuesto\tRepuesto\tCant.\tPendiente\tDetalle pendiente\tHora\tOperario',
@@ -99,6 +108,7 @@ export function Resumen({
           id: p.id,
           clase: CLASE_ESTADO[c.estado] || '',
           titulo: `${eq.nombre}, ${p.etiqueta}`,
+          tieneFoto: Boolean(c.tieneFoto),
           detalle:
             c.estado +
             (c.accion && c.accion !== 'Ninguna'
@@ -190,6 +200,24 @@ export function Resumen({
     }
   }
 
+  async function abrirFoto(item: { id: string; titulo: string }) {
+    if (!parada?.id) return;
+    setCargandoFotoId(item.id);
+    setMensaje('');
+    try {
+      const foto = await leerFotoRegistro(parada.id, item.id);
+      if (!foto?.dataUrl) {
+        setMensaje('No se encontró la foto para este punto.');
+        return;
+      }
+      setFotoAbierta({ dataUrl: foto.dataUrl, titulo: item.titulo });
+    } catch {
+      setMensaje('No se pudo cargar la foto. Revisá tu conexión.');
+    } finally {
+      setCargandoFotoId(null);
+    }
+  }
+
   const fechaCierre = formatearFechaCorta(parada?.cerradaEn);
   const destinoVolver =
     rutaVolver || (grupo ? `#/grupo/${grupo.id}` : '#/');
@@ -257,6 +285,17 @@ export function Resumen({
           <div key={item.id} className={`sl ${item.clase}`}>
             <b>{item.titulo}</b>
             <span>{item.detalle}</span>
+            {item.tieneFoto && parada?.id ? (
+              <button
+                type="button"
+                className="foto-ver-btn"
+                disabled={cargandoFotoId === item.id}
+                onClick={() => void abrirFoto(item)}
+              >
+                <Camera size={14} aria-hidden="true" />
+                {cargandoFotoId === item.id ? 'Cargando...' : 'Ver foto'}
+              </button>
+            ) : null}
           </div>
         ))
       ) : (
@@ -296,6 +335,14 @@ export function Resumen({
       <p className="note" role="status">
         {mensaje}
       </p>
+
+      {fotoAbierta ? (
+        <VisorFoto
+          dataUrl={fotoAbierta.dataUrl}
+          titulo={fotoAbierta.titulo}
+          onCerrar={() => setFotoAbierta(null)}
+        />
+      ) : null}
     </>
   );
 }

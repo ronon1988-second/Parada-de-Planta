@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Camera } from 'lucide-react';
 import { BarraProgreso, CLASE_ESTADO } from '../components/BarraProgreso';
 import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
-import { HojaDetalle } from '../components/HojaDetalle';
+import { HojaDetalle, type CambioFoto } from '../components/HojaDetalle';
 import { obtenerBranding } from '../config/branding';
 import {
   agruparPuntosPorEquipo,
@@ -18,7 +19,9 @@ import {
   type GrupoOperativoConfig,
 } from '../data/gruposOperativos';
 import {
+  borrarFotoRegistro,
   borrarRegistro,
+  guardarFotoRegistro,
   guardarRegistro,
   guardarRegistrosEnLote,
 } from '../data/repositorio';
@@ -128,7 +131,11 @@ export function Equipo({
           horas: null,
           pendiente: false,
           detalle: '',
+          tieneFoto: false,
         });
+        if (actual?.tieneFoto) {
+          await borrarFotoRegistro(punto.id);
+        }
       }
     } catch {
       setErrorAccion(
@@ -262,6 +269,11 @@ export function Equipo({
                       : ''}
                   </small>
                 ) : null}
+                {c && c.tieneFoto ? (
+                  <span className="foto-tag">
+                    <Camera size={12} aria-hidden="true" /> Foto
+                  </span>
+                ) : null}
                 {heredado ? (
                   <small className="ph">
                     Anterior
@@ -317,18 +329,29 @@ export function Equipo({
 
       {puntoAbierto ? (
         <HojaDetalle
+          paradaId={parada.id}
           equipo={equipo}
           punto={puntoAbierto}
           registroActual={registros[puntoAbierto.id] || null}
           pendienteHeredado={pendientesHeredados[puntoAbierto.id] || null}
           soloLectura={esSoloLectura}
           onCerrar={() => setPuntoIdAbierto(null)}
-          onGuardar={async (id, datos) => {
+          onGuardar={async (id, datos, cambioFoto?: CambioFoto) => {
+            if (cambioFoto?.tipo === 'guardar') {
+              await guardarFotoRegistro(id, cambioFoto.foto);
+            }
             await guardarRegistro(id, datos);
+            if (cambioFoto?.tipo === 'borrar') {
+              await borrarFotoRegistro(id);
+            }
             setPuntoIdAbierto(null);
           }}
           onBorrar={async (id) => {
+            const teniaFoto = Boolean(registros[id]?.tieneFoto);
             await borrarRegistro(id);
+            if (teniaFoto) {
+              await borrarFotoRegistro(id);
+            }
             setPuntoIdAbierto(null);
           }}
         />

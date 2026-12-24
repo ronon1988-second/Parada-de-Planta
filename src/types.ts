@@ -82,6 +82,7 @@ export interface Registro {
   horas?: number | null;
   pendiente: boolean;
   detalle: string;
+  tieneFoto?: boolean;
   uid: string;
   nombre: string;
   actualizadoEn: Timestamp | null;
@@ -98,6 +99,18 @@ export interface RegistroInput {
   horas?: string | number | null;
   pendiente: boolean;
   detalle: string;
+  tieneFoto?: boolean;
+}
+
+export interface FotoRegistro {
+  puntoId: string;
+  dataUrl: string;
+  ancho: number;
+  alto: number;
+  bytes: number;
+  uid: string;
+  nombre: string;
+  actualizadoEn: Timestamp | null;
 }
 
 export interface PendienteHeredadoInfo {

@@ -88,11 +88,28 @@
         "horas": { "type": "number" },
         "pendiente": { "type": "boolean" },
         "detalle": { "type": "string", "maxLength": 500 },
+        "tieneFoto": { "type": "boolean" },
         "uid": { "type": "string", "maxLength": 128 },
         "nombre": { "type": "string", "minLength": 1, "maxLength": 120 },
         "actualizadoEn": { "type": "string", "format": "date-time" }
       },
       "required": ["puntoId", "equipo", "estado", "accion", "repuesto", "pendiente", "detalle", "uid", "nombre", "actualizadoEn"]
+    },
+    "FotoRegistro": {
+      "title": "FotoRegistro",
+      "description": "Foto comprimida asociada a una novedad o falla en una parada.",
+      "type": "object",
+      "properties": {
+        "puntoId": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 40 },
+        "dataUrl": { "type": "string", "pattern": "^data:image/(jpeg|webp);base64,", "minLength": 30, "maxLength": 480000 },
+        "ancho": { "type": "number" },
+        "alto": { "type": "number" },
+        "bytes": { "type": "number" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actualizadoEn": { "type": "string", "format": "date-time" }
+      },
+      "required": ["puntoId", "dataUrl", "ancho", "alto", "bytes", "uid", "nombre", "actualizadoEn"]
     }
   },
   "firestore": {
@@ -119,6 +136,10 @@
     "/paradas/{paradaId}/registros/{puntoId}": {
       "schema": { "$ref": "#/entities/Registro" },
       "description": "Registros de inspección cargados por operarios en una parada."
+    },
+    "/paradas/{paradaId}/fotos/{puntoId}": {
+      "schema": { "$ref": "#/entities/FotoRegistro" },
+      "description": "Fotos comprimidas asociadas a fallas o novedades de una parada."
     }
   }
 }

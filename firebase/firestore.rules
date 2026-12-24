@@ -153,7 +153,7 @@ service cloud.firestore {
 
     function isValidRegistro(data, puntoId) {
       return data.keys().hasAll(['puntoId', 'equipo', 'estado', 'accion', 'repuesto', 'cantidad', 'pendiente', 'detalle', 'uid', 'nombre', 'actualizadoEn'])
-        && data.keys().hasOnly(['puntoId', 'equipo', 'estado', 'accion', 'observacion', 'codigoRepuesto', 'repuesto', 'cantidad', 'horas', 'pendiente', 'detalle', 'uid', 'nombre', 'actualizadoEn'])
+        && data.keys().hasOnly(['puntoId', 'equipo', 'estado', 'accion', 'observacion', 'codigoRepuesto', 'repuesto', 'cantidad', 'horas', 'pendiente', 'detalle', 'tieneFoto', 'uid', 'nombre', 'actualizadoEn'])
         && data.puntoId == puntoId
         && data.equipo is string && data.equipo.size() > 0 && data.equipo.size() <= 32
         && data.estado in ['OK', 'Desgaste', 'Falla', 'No accesible']
@@ -165,6 +165,23 @@ service cloud.firestore {
         && (!('horas' in data) || data.horas == null || (data.horas is number && data.horas >= 0 && data.horas <= 1000))
         && data.pendiente is bool
         && data.detalle is string && data.detalle.size() <= 500
+        && (!('tieneFoto' in data) || data.tieneFoto is bool)
+        && data.uid == request.auth.uid
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 120
+        && data.actualizadoEn == request.time;
+    }
+
+    function isValidFoto(data, puntoId) {
+      return data.keys().hasAll(['puntoId', 'dataUrl', 'ancho', 'alto', 'bytes', 'uid', 'nombre', 'actualizadoEn'])
+        && data.keys().hasOnly(['puntoId', 'dataUrl', 'ancho', 'alto', 'bytes', 'uid', 'nombre', 'actualizadoEn'])
+        && data.puntoId == puntoId
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 30
+        && data.dataUrl.size() <= 480000
+        && data.dataUrl.matches('^data:image/(jpeg|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.ancho is number && data.ancho > 0 && data.ancho <= 1600
+        && data.alto is number && data.alto > 0 && data.alto <= 1600
+        && data.bytes is number && data.bytes > 0 && data.bytes <= 360000
         && data.uid == request.auth.uid
         && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 120
         && data.actualizadoEn == request.time;
@@ -224,6 +241,26 @@ service cloud.firestore {
           && isValidId(paradaId)
           && isValidId(puntoId)
           && isValidRegistro(incoming(), puntoId)
+          && paradaAbierta(paradaId);
+        allow delete: if (usuarioActivo()
+          && isValidId(paradaId)
+          && isValidId(puntoId)
+          && paradaAbierta(paradaId))
+          || (esAdmin()
+          && isValidId(paradaId)
+          && isValidId(puntoId)
+          && paradaCerrada(paradaId));
+      }
+
+      match /fotos/{puntoId} {
+        allow get: if usuarioActivo()
+          && isValidId(paradaId)
+          && isValidId(puntoId);
+        allow list: if esAdmin();
+        allow create, update: if usuarioActivo()
+          && isValidId(paradaId)
+          && isValidId(puntoId)
+          && isValidFoto(incoming(), puntoId)
           && paradaAbierta(paradaId);
         allow delete: if (usuarioActivo()
           && isValidId(paradaId)

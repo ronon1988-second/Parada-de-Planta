@@ -1,20 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { Camera, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { formatearFechaHora } from '../data/maestra';
+import { leerFotoRegistro } from '../data/repositorio';
 import type {
   AccionPunto,
   Equipo,
   EstadoPunto,
+  FotoRegistro,
   PendienteHeredadoInfo,
   Punto,
   Registro,
   RegistroInput,
 } from '../types';
+import {
+  comprimirFoto,
+  formatearTamanoKb,
+  type FotoComprimida,
+} from '../utils/comprimirFoto';
 import { CLASE_ESTADO } from './BarraProgreso';
+import { VisorFoto } from './VisorFoto';
+
+export type CambioFoto =
+  | { tipo: 'mantener' }
+  | { tipo: 'guardar'; foto: FotoComprimida }
+  | { tipo: 'borrar' };
 
 const ESTADOS: EstadoPunto[] = ['OK', 'Desgaste', 'Falla', 'No accesible'];
 const ACCIONES: AccionPunto[] = ['Ninguna', 'Ajustado', 'Reparado', 'Cambiado'];
 
 export function HojaDetalle({
+  paradaId,
   equipo,
   punto,
   registroActual,
@@ -24,13 +39,18 @@ export function HojaDetalle({
   onGuardar,
   onBorrar,
 }: {
+  paradaId?: string;
   equipo: Equipo;
   punto: Punto;
   registroActual: Registro | null;
   pendienteHeredado: PendienteHeredadoInfo | null;
   soloLectura?: boolean;
   onCerrar: () => void;
-  onGuardar: (id: string, datos: RegistroInput) => Promise<void>;
+  onGuardar: (
+    id: string,
+    datos: RegistroInput,
+    cambioFoto?: CambioFoto
+  ) => Promise<void>;
   onBorrar: (id: string) => Promise<void>;
 }) {
   const [borrador, setBorrador] = useState<{
@@ -71,16 +91,66 @@ export function HojaDetalle({
   );
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [fotoExistente, setFotoExistente] = useState<FotoRegistro | null>(null);
+  const [cargandoFoto, setCargandoFoto] = useState(false);
+  const [errorFoto, setErrorFoto] = useState('');
+  const [fotoNueva, setFotoNueva] = useState<FotoComprimida | null>(null);
+  const [quitarFotoExistente, setQuitarFotoExistente] = useState(false);
+  const [procesandoFoto, setProcesandoFoto] = useState(false);
+  const [visorAbierto, setVisorAbierto] = useState(false);
+  const camaraRef = useRef<HTMLInputElement | null>(null);
+  const galeriaRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') onCerrar();
+      if (ev.key === 'Escape' && !visorAbierto) onCerrar();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onCerrar]);
+  }, [onCerrar, visorAbierto]);
+
+  useEffect(() => {
+    if (!paradaId || !registroActual?.tieneFoto) {
+      setFotoExistente(null);
+      setCargandoFoto(false);
+      return;
+    }
+
+    let cancelado = false;
+    setCargandoFoto(true);
+    setErrorFoto('');
+    leerFotoRegistro(paradaId, punto.id)
+      .then((foto) => {
+        if (!cancelado) setFotoExistente(foto);
+      })
+      .catch(() => {
+        if (!cancelado) {
+          setErrorFoto('No se pudo cargar la foto guardada.');
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setCargandoFoto(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [paradaId, punto.id, registroActual?.tieneFoto]);
 
   const mostrarNovedad = Boolean(borrador.estado && borrador.estado !== 'OK');
+  const fotoActiva = fotoNueva
+    ? {
+        dataUrl: fotoNueva.dataUrl,
+        bytes: fotoNueva.bytes,
+        etiqueta: `Nueva · ${formatearTamanoKb(fotoNueva.bytes)}`,
+      }
+    : !quitarFotoExistente && fotoExistente
+    ? {
+        dataUrl: fotoExistente.dataUrl,
+        bytes: fotoExistente.bytes,
+        etiqueta: formatearTamanoKb(fotoExistente.bytes) || 'Foto guardada',
+      }
+    : null;
 
   function elegirEstado(estado: EstadoPunto) {
     if (soloLectura) return;
@@ -97,6 +167,37 @@ export function HojaDetalle({
     setBorrador((prev) => ({ ...prev, accion }));
   }
 
+  async function manejarArchivoFoto(ev: ChangeEvent<HTMLInputElement>) {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file || soloLectura) return;
+
+    setProcesandoFoto(true);
+    setErrorFoto('');
+    try {
+      const comprimida = await comprimirFoto(file);
+      setFotoNueva(comprimida);
+      setQuitarFotoExistente(false);
+    } catch (err) {
+      setErrorFoto(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo procesar la foto seleccionada.'
+      );
+    } finally {
+      setProcesandoFoto(false);
+    }
+  }
+
+  function quitarFoto() {
+    if (soloLectura) return;
+    setErrorFoto('');
+    setFotoNueva(null);
+    if (registroActual?.tieneFoto || fotoExistente) {
+      setQuitarFotoExistente(true);
+    }
+  }
+
   async function guardar() {
     if (soloLectura) return;
     if (!borrador.estado) {
@@ -109,22 +210,45 @@ export function HojaDetalle({
         ? 'Ninguna'
         : borrador.accion;
     const conNovedad = borrador.estado !== 'OK';
+    const teniaFoto = Boolean(registroActual?.tieneFoto);
+
+    let cambioFoto: CambioFoto = { tipo: 'mantener' };
+    let tieneFotoFinal = false;
+
+    if (!conNovedad) {
+      cambioFoto = teniaFoto ? { tipo: 'borrar' } : { tipo: 'mantener' };
+      tieneFotoFinal = false;
+    } else if (fotoNueva) {
+      cambioFoto = { tipo: 'guardar', foto: fotoNueva };
+      tieneFotoFinal = true;
+    } else if (quitarFotoExistente) {
+      cambioFoto = teniaFoto ? { tipo: 'borrar' } : { tipo: 'mantener' };
+      tieneFotoFinal = false;
+    } else {
+      cambioFoto = { tipo: 'mantener' };
+      tieneFotoFinal = teniaFoto;
+    }
 
     setGuardando(true);
     setError('');
     try {
-      await onGuardar(punto.id, {
-        equipo: equipo.clave,
-        estado: borrador.estado,
-        accion: accionFinal,
-        observacion: conNovedad ? borrador.observacion : '',
-        codigoRepuesto: conNovedad ? borrador.codigoRepuesto : '',
-        repuesto: conNovedad ? borrador.repuesto : '',
-        cantidad: conNovedad ? borrador.cantidad : '',
-        horas: null,
-        pendiente: borrador.pendiente,
-        detalle: borrador.pendiente ? borrador.detalle : '',
-      });
+      await onGuardar(
+        punto.id,
+        {
+          equipo: equipo.clave,
+          estado: borrador.estado,
+          accion: accionFinal,
+          observacion: conNovedad ? borrador.observacion : '',
+          codigoRepuesto: conNovedad ? borrador.codigoRepuesto : '',
+          repuesto: conNovedad ? borrador.repuesto : '',
+          cantidad: conNovedad ? borrador.cantidad : '',
+          horas: null,
+          pendiente: borrador.pendiente,
+          detalle: borrador.pendiente ? borrador.detalle : '',
+          tieneFoto: tieneFotoFinal,
+        },
+        cambioFoto
+      );
     } catch {
       setError(
         'No se pudo guardar. Verificá si la parada sigue abierta o tu conexión.'
@@ -272,6 +396,108 @@ export function HojaDetalle({
                 }))
               }
             />
+
+            {!soloLectura || registroActual?.tieneFoto || fotoActiva ? (
+              <div className="foto-box">
+                <h3>Foto (opcional)</h3>
+
+                {!soloLectura ? (
+                  <>
+                    <input
+                      ref={camaraRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      hidden
+                      onChange={(ev) => void manejarArchivoFoto(ev)}
+                    />
+                    <input
+                      ref={galeriaRef}
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(ev) => void manejarArchivoFoto(ev)}
+                    />
+                    <div className="foto-acts">
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={procesandoFoto || guardando}
+                        onClick={() => camaraRef.current?.click()}
+                      >
+                        <Camera size={18} aria-hidden="true" />
+                        Sacar foto
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={procesandoFoto || guardando}
+                        onClick={() => galeriaRef.current?.click()}
+                      >
+                        <ImageIcon size={18} aria-hidden="true" />
+                        Galería
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+
+                {procesandoFoto ? (
+                  <p className="note" style={{ marginTop: '8px' }}>
+                    Optimizando foto...
+                  </p>
+                ) : null}
+
+                {cargandoFoto && !fotoNueva ? (
+                  <p className="note" style={{ marginTop: '8px' }}>
+                    Cargando foto...
+                  </p>
+                ) : null}
+
+                {errorFoto ? (
+                  <p
+                    className="err"
+                    role="alert"
+                    style={{ marginTop: '6px', minHeight: 0 }}
+                  >
+                    {errorFoto}
+                  </p>
+                ) : null}
+
+                {fotoActiva ? (
+                  <div
+                    className="foto-preview-card"
+                    style={{ marginTop: '8px' }}
+                  >
+                    <button
+                      type="button"
+                      className="foto-thumb-btn"
+                      onClick={() => setVisorAbierto(true)}
+                      aria-label="Ampliar foto"
+                    >
+                      <img
+                        className="foto-thumb"
+                        src={fotoActiva.dataUrl}
+                        alt={`Foto de ${punto.etiqueta}`}
+                      />
+                    </button>
+                    <div className="foto-meta-row">
+                      <small>{fotoActiva.etiqueta}</small>
+                      {!soloLectura ? (
+                        <button
+                          type="button"
+                          className="foto-remove-btn"
+                          disabled={procesandoFoto || guardando}
+                          onClick={quitarFoto}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                          Quitar
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </>
         ) : null}
 
@@ -317,7 +543,7 @@ export function HojaDetalle({
               <button
                 type="button"
                 className="btn pri"
-                disabled={guardando}
+                disabled={guardando || procesandoFoto}
                 onClick={() => void guardar()}
               >
                 {guardando ? 'Guardando...' : 'Guardar'}
@@ -336,6 +562,14 @@ export function HojaDetalle({
           </>
         )}
       </div>
+
+      {visorAbierto && fotoActiva ? (
+        <VisorFoto
+          dataUrl={fotoActiva.dataUrl}
+          titulo={`${equipo.nombre}, ${punto.etiqueta}`}
+          onCerrar={() => setVisorAbierto(false)}
+        />
+      ) : null}
     </div>
   );
 }

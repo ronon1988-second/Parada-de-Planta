@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   orderBy,
@@ -16,6 +17,7 @@ import {
 import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import type {
   Equipo,
+  FotoRegistro,
   GrupoOperativo,
   MaestraJson,
   Parada,
@@ -89,6 +91,7 @@ function construirPayload(puntoId: string, datos: RegistroInput) {
     horas: normalizarNumero(datos.horas),
     pendiente: Boolean(datos.pendiente),
     detalle: (datos.detalle || '').trim().slice(0, 500),
+    tieneFoto: Boolean(datos.tieneFoto),
     uid: contexto.usuario.uid,
     nombre: (contexto.usuario.nombre || 'Operario').slice(0, 120),
     actualizadoEn: serverTimestamp(),
@@ -141,6 +144,65 @@ export async function borrarRegistro(puntoId: string): Promise<void> {
   try {
     const ref = doc(db, 'paradas', contexto.paradaId, 'registros', puntoId);
     await deleteDoc(ref);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function leerFotoRegistro(
+  paradaId: string,
+  puntoId: string
+): Promise<FotoRegistro | null> {
+  const path = `paradas/${paradaId}/fotos/${puntoId}`;
+  try {
+    const snap = await getDoc(doc(db, 'paradas', paradaId, 'fotos', puntoId));
+    if (!snap.exists()) return null;
+    return snap.data() as FotoRegistro;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function guardarFotoRegistro(
+  puntoId: string,
+  foto: { dataUrl: string; ancho: number; alto: number; bytes: number },
+  paradaIdOverride?: string
+): Promise<void> {
+  const paradaId = paradaIdOverride || contexto.paradaId;
+  if (!paradaId) {
+    throw new Error('No hay parada abierta.');
+  }
+  if (!contexto.usuario) {
+    throw new Error('No hay usuario autenticado.');
+  }
+  const path = `paradas/${paradaId}/fotos/${puntoId}`;
+  try {
+    await setDoc(doc(db, 'paradas', paradaId, 'fotos', puntoId), {
+      puntoId,
+      dataUrl: foto.dataUrl,
+      ancho: Math.round(foto.ancho),
+      alto: Math.round(foto.alto),
+      bytes: Math.round(foto.bytes),
+      uid: contexto.usuario.uid,
+      nombre: (contexto.usuario.nombre || 'Operario').slice(0, 120),
+      actualizadoEn: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function borrarFotoRegistro(
+  puntoId: string,
+  paradaIdOverride?: string
+): Promise<void> {
+  const paradaId = paradaIdOverride || contexto.paradaId;
+  if (!paradaId) {
+    throw new Error('No hay parada abierta.');
+  }
+  const path = `paradas/${paradaId}/fotos/${puntoId}`;
+  try {
+    await deleteDoc(doc(db, 'paradas', paradaId, 'fotos', puntoId));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
@@ -546,7 +608,10 @@ export async function borrarParadaCerrada(paradaId: string): Promise<void> {
     const regsSnap = await getDocs(
       collection(db, 'paradas', paradaId, 'registros')
     );
-    const docs = regsSnap.docs;
+    const fotosSnap = await getDocs(
+      collection(db, 'paradas', paradaId, 'fotos')
+    );
+    const docs = [...regsSnap.docs, ...fotosSnap.docs];
     for (let i = 0; i < docs.length; i += 500) {
       const batch = writeBatch(db);
       for (const d of docs.slice(i, i + 500)) {
